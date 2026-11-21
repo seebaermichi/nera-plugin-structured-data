@@ -1,0 +1,223 @@
+// The JSON-LD graph of one page (ROADMAP D2, D3, D6, D7): the site entity
+// and the WebSite node on every page, plus an article node on the pages the
+// `articles.key` frontmatter key marks. Nodes reference each other by `@id`
+// within the one `@graph`. Empty fields may be left undefined here;
+// `serialize` drops them and sorts the keys.
+
+import { resolveConfig } from './config.js'
+import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate } from './dates.js'
+import { absoluteUrl, pageUrl } from './urls.js'
+
+export const CONTEXT = 'https://schema.org'
+
+const SCHEMA_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const DAY_CODES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+
+// The entity keys the typed config owns. `entity.properties` may not set
+// them: a passthrough `@id` would break every reference to the entity.
+export const ENTITY_KEYS = [
+    '@id',
+    '@type',
+    'name',
+    'url',
+    'logo',
+    'image',
+    'description',
+    'email',
+    'telephone',
+    'address',
+    'sameAs',
+    'areaServed',
+    'openingHoursSpecification',
+]
+
+/** The ids of D3. `site` is `siteUrl`, `page` is `pageUrl`. */
+export const entityId = (site) => `${site}/#entity`
+export const websiteId = (site) => `${site}/#website`
+export const pageNodeId = (page) => `${page}#page`
+
+const ref = (id) => ({ '@id': id })
+
+const isPlainObject = (value) =>
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+
+const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : undefined)
+
+// `HH:MM` → `HH:MM:SS`, the format Google documents for `opens`/`closes`.
+// `24:00` is accepted as a closing time and written as `23:59:00`, Google's
+// spelling of "open until midnight".
+function readTime(value, { closing = false } = {}) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(value)
+    if (!match) return undefined
+    const hours = Number(match[1])
+    const minutes = Number(match[2])
+    if (closing && hours === 24 && minutes === 0) return '23:59:00'
+    if (hours > 23 || minutes > 59) return undefined
+    return `${String(hours).padStart(2, '0')}:${match[2]}:00`
+}
+
+// `Mo-Fr`, `Mo,We,Fr`, `Fr-Mo` (wraps over the week end) → schema.org day
+// URLs in the order written. Undefined for an unknown day code.
+function readDays(value) {
+    const days = []
+    for (const part of value.split(',')) {
+        const [from, to, ...rest] = part.split('-')
+        const start = DAY_CODES.indexOf(from)
+        const end = to === undefined ? start : DAY_CODES.indexOf(to)
+        if (rest.length || start < 0 || end < 0) return undefined
+        for (let index = start; ; index = (index + 1) % 7) {
+            days.push(`${CONTEXT}/${SCHEMA_DAYS[index]}`)
+            if (index === end) break
+        }
+    }
+    return days
+}
+
+/**
+ * One `opening_hours` entry in schema.org's `openingHours` syntax
+ * (`Mo-Fr 09:00-17:00`, `Sa 10:00-14:00`, `Mo-Fr 09:00-12:00,13:00-17:00`)
+ * as `OpeningHoursSpecification` nodes, one per time range. Undefined when
+ * the entry does not parse.
+ *
+ * @param {string} entry
+ * @returns {object[] | undefined}
+ */
+export function parseOpeningHours(entry) {
+    const parts = entry.trim().split(/\s+/)
+    if (parts.length !== 2) return undefined
+    const dayOfWeek = readDays(parts[0])
+    if (!dayOfWeek) return undefined
+    const specs = []
+    for (const range of parts[1].split(',')) {
+        const [from, to, ...rest] = range.split('-')
+        const opens = from && readTime(from)
+        const closes = to && readTime(to, { closing: true })
+        if (rest.length || !opens || !closes) return undefined
+        specs.push({ '@type': 'OpeningHoursSpecification', dayOfWeek, opens, closes })
+    }
+    return specs
+}
+
+function openingHoursSpecification(entries, onWarning) {
+    if (!entries) return undefined
+    return entries.flatMap((entry) => {
+        const specs = parseOpeningHours(entry)
+        if (specs) return specs
+        onWarning(
+            `config/structured-data.yaml: ignoring entity.opening_hours ${JSON.stringify(entry)}, ` +
+                'expected e.g. "Mo-Fr 09:00-17:00"'
+        )
+        return []
+    })
+}
+
+// The passthrough without the keys the typed config owns, each collision
+// warned about once.
+function passthrough(properties, onWarning) {
+    if (!properties) return {}
+    const kept = {}
+    for (const [key, value] of Object.entries(properties)) {
+        if (ENTITY_KEYS.includes(key)) {
+            onWarning(
+                `config/structured-data.yaml: ignoring entity.properties.${key}, ` +
+                    'set it with the matching entity key instead'
+            )
+            continue
+        }
+        kept[key] = value
+    }
+    return kept
+}
+
+// A mapping whose every value failed to resolve for the page's language is
+// left out, rather than emitted as a bare `{ "@type": "PostalAddress" }`.
+function postalAddress(address) {
+    if (!isPlainObject(address)) return address
+    if (Object.values(address).every((value) => value === undefined)) return undefined
+    return { '@type': 'PostalAddress', ...address }
+}
+
+function entityNode(entity, { site, openingHours, properties }) {
+    return {
+        ...properties,
+        '@id': entityId(site),
+        '@type': entity.type,
+        name: entity.name,
+        url: absoluteUrl(entity.url, site) || `${site}/`,
+        logo: absoluteUrl(entity.logo, site),
+        image: absoluteUrl(entity.image, site),
+        description: entity.description,
+        email: entity.email,
+        telephone: entity.telephone,
+        address: postalAddress(entity.address),
+        sameAs: entity.same_as,
+        areaServed: entity.area_served,
+        openingHoursSpecification: openingHours,
+    }
+}
+
+function websiteNode(website, { site, lang }) {
+    return {
+        '@id': websiteId(site),
+        '@type': 'WebSite',
+        name: website.name,
+        url: `${site}/`,
+        inLanguage: lang,
+        publisher: ref(entityId(site)),
+    }
+}
+
+// D7: plugin-images' 1200×630 crop over the frontmatter image.
+const articleImage = (meta, site) =>
+    absoluteUrl(meta.images?.image?.og?.src, site) || absoluteUrl(meta.image, site)
+
+function articleNode(meta, { type, site, lang, onWarning }) {
+    const url = pageUrl(site, meta.href)
+    const invalidDate = (key, value) =>
+        onWarning(`${meta.href}: ignoring unparseable ${key} ${JSON.stringify(value)}`)
+    return {
+        '@id': pageNodeId(url),
+        '@type': type,
+        headline: text(meta.title),
+        description: text(meta.description) || text(meta.sub_title),
+        datePublished: pickDate(meta, PUBLISHED_KEYS, invalidDate),
+        dateModified: pickDate(meta, MODIFIED_KEYS, invalidDate),
+        image: articleImage(meta, site),
+        author: ref(entityId(site)),
+        publisher: ref(entityId(site)),
+        inLanguage: lang,
+        mainEntityOfPage: url,
+        url,
+    }
+}
+
+/**
+ * A per-build graph builder. What does not depend on the page is checked
+ * once here, so a config warning appears once per build, not once per page.
+ *
+ * @param {{
+ *     config: ReturnType<import('./config.js').normalizeConfig>,
+ *     site: string,
+ *     app?: object,
+ *     onWarning?: (message: string) => void,
+ * }} options `site` is `siteUrl(origin, app.basePath)`
+ * @returns {(meta: object) => object} the page's `{ '@context', '@graph' }`
+ */
+export function createGraphBuilder({ config, site, app = {}, onWarning = () => {} }) {
+    const openingHours = openingHoursSpecification(config.entity.opening_hours, onWarning)
+    const properties = passthrough(config.entity.properties, onWarning)
+
+    return (meta) => {
+        // The page's own language, else the site's; core infers none.
+        const lang = text(meta.lang) || text(app.lang)
+        const { entity, website, articles } = resolveConfig(config, { lang, app })
+        const graph = [
+            entityNode(entity, { site, openingHours, properties }),
+            websiteNode(website, { site, lang }),
+        ]
+        if (meta[articles.key]) {
+            graph.push(articleNode(meta, { type: articles.type, site, lang, onWarning }))
+        }
+        return { '@context': CONTEXT, '@graph': graph }
+    }
+}

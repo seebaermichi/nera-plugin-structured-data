@@ -1,5 +1,27 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as plugin from '../index.js'
+import { site } from './helpers.js'
+
+let warn
+beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+afterEach(() => vi.restoreAllMocks())
+
+const warnings = () => warn.mock.calls.map((call) => call.join(' '))
+
+// Runs the hook with the given site files as the working directory.
+function run(files, { app = { lang: 'en', name: 'Example' }, pagesData } = {}) {
+    vi.spyOn(process, 'cwd').mockReturnValue(site(files))
+    return plugin.getMetaData({ app, pagesData })
+}
+
+const CONFIG = 'entity:\n    type: ProfessionalService\n    name: Example GmbH\n'
+const pages = () => [
+    { content: '<p>Home</p>', meta: { layout: 'pages/default.pug', href: '/index.html' } },
+    { content: '<p>Post</p>', meta: { layout: 'pages/post.pug', href: '/blog/a.html', title: 'A', is_blog_en: true, date: '2026-10-01' } },
+    { content: 'fragment', meta: { href: '/partials/x.html' } },
+]
 
 describe('plugin hooks', () => {
     it('exports a synchronous getMetaData', () => {
@@ -7,14 +29,82 @@ describe('plugin hooks', () => {
         expect(plugin.getMetaData.constructor.name).toBe('Function')
     })
 
-    it('returns the pages as an array, unchanged', () => {
-        const pagesData = [{ content: '<p>Hi</p>', meta: { layout: 'pages/default.pug', href: '/index.html' } }]
-        const result = plugin.getMetaData({ app: { lang: 'en' }, pagesData })
+    it('returns an empty array for a site without pages', () => {
+        expect(run({ 'config/structured-data.yaml': CONFIG }, { app: { origin: 'https://example.com' }, pagesData: [] })).toEqual([])
+    })
+})
+
+describe('getMetaData', () => {
+    const app = { lang: 'en', name: 'Example', origin: 'https://example.com/' }
+
+    it('sets meta.structuredData on every page with a layout', () => {
+        const input = pages()
+        const result = run({ 'config/structured-data.yaml': CONFIG }, { app, pagesData: input })
         expect(Array.isArray(result)).toBe(true)
-        expect(result).toEqual([{ content: '<p>Hi</p>', meta: { layout: 'pages/default.pug', href: '/index.html' } }])
+        expect(result).toHaveLength(3)
+
+        const [home, post, fragment] = result
+        expect(home.content).toBe('<p>Home</p>')
+        const homeGraph = JSON.parse(home.meta.structuredData)['@graph']
+        expect(homeGraph.map((node) => node['@type'])).toEqual(['ProfessionalService', 'WebSite'])
+        expect(homeGraph[0]['@id']).toBe('https://example.com/#entity')
+
+        const postGraph = JSON.parse(post.meta.structuredData)['@graph']
+        expect(postGraph[2]).toMatchObject({
+            '@type': 'BlogPosting',
+            datePublished: '2026-10-01',
+            mainEntityOfPage: 'https://example.com/blog/a.html',
+        })
+
+        expect(fragment).toBe(input[2])
+        expect(fragment.meta).not.toHaveProperty('structuredData')
+        expect(input[0].meta).not.toHaveProperty('structuredData')
+        expect(warnings()).toEqual([])
     })
 
-    it('returns an empty array for a site without pages', () => {
-        expect(plugin.getMetaData({ app: {}, pagesData: [] })).toEqual([])
+    it('stores an escaped string', () => {
+        const config = 'entity:\n    name: "</script><!-- A & B"\n'
+        const [home] = run({ 'config/structured-data.yaml': config }, { app, pagesData: pages() })
+        expect(typeof home.meta.structuredData).toBe('string')
+        expect(home.meta.structuredData).not.toMatch(/[<>&]/)
+        expect(JSON.parse(home.meta.structuredData)['@graph'][0].name).toBe('</script><!-- A & B')
+    })
+
+    it('honours base_path and the canonical-links origin', () => {
+        const files = {
+            'config/structured-data.yaml': CONFIG,
+            'config/canonical-links.yaml': 'app_origin: https://example.org\n',
+        }
+        const [, post] = run(files, { app: { lang: 'en', basePath: '/sub' }, pagesData: pages() })
+        const graph = JSON.parse(post.meta.structuredData)['@graph']
+        expect(graph[0]['@id']).toBe('https://example.org/sub/#entity')
+        expect(graph[2].url).toBe('https://example.org/sub/blog/a.html')
+    })
+
+    it.each([
+        ['no config file', {}],
+        ['a config without entity.name', { 'config/structured-data.yaml': 'entity:\n    type: Person\n' }],
+        ['an empty config', { 'config/structured-data.yaml': '# all commented out\n' }],
+    ])('warns once and leaves the pages unchanged with %s', (_, files) => {
+        const input = pages()
+        const result = run(files, { app, pagesData: input })
+        expect(result).toBe(input)
+        expect(result).toEqual(pages())
+        expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${plugin.NO_ENTITY_HINT}`])
+    })
+
+    it('warns once and leaves the pages unchanged without an origin', () => {
+        const input = pages()
+        const result = run({ 'config/structured-data.yaml': CONFIG }, { app: { lang: 'en' }, pagesData: input })
+        expect(result).toBe(input)
+        expect(result).toEqual(pages())
+        expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${plugin.NO_ORIGIN_HINT}`])
+    })
+
+    it('warns once per build, not per page, about a config problem', () => {
+        const config = `${CONFIG}    opening_hours: always\n`
+        run({ 'config/structured-data.yaml': config }, { app, pagesData: [...pages(), ...pages()] })
+        expect(warnings()).toHaveLength(1)
+        expect(warnings()[0]).toContain('entity.opening_hours "always"')
     })
 })
