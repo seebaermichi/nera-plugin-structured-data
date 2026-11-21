@@ -1,0 +1,59 @@
+{
+    "name": "@nera-static/plugin-structured-data",
+    "version": "1.0.0",
+    "description": "A plugin for Nera static site generator to emit schema.org JSON-LD structured data (site entity, WebSite, BlogPosting) in the head of every page.",
+    "main": "index.js",
+    "scripts": {
+        "publish-template": "node ./bin/publish-template.js",
+        "lint": "eslint .",
+        "test": "vitest"
+    },
+    "type": "module",
+    "exports": {
+        ".": "./index.js"
+    },
+    "bin": {
+        "nera-structured-data": "bin/publish-template.js"
+    },
+    "files": [
+        "bin",
+        "config",
+        "index.js",
+        "src",
+        "views",
+        "CHANGELOG.md"
+    ],
+    "keywords": [
+        "nera",
+        "nera-plugin",
+        "static-site-generator",
+        "structured-data",
+        "schema.org",
+        "json-ld",
+        "seo"
+    ],
+    "author": "Michael Becker",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/seebaermichi/nera-plugin-structured-data.git"
+    },
+    "bugs": {
+        "url": "https://github.com/seebaermichi/nera-plugin-structured-data/issues"
+    },
+    "homepage": "https://github.com/seebaermichi/nera-plugin-structured-data#readme",
+    "publishConfig": {
+        "access": "public"
+    },
+    "engines": {
+        "node": "^20.19.0 || >=22.0.0"
+    },
+    "sideEffects": false,
+    "dependencies": {
+        "@nera-static/plugin-utils": "^1.6.1"
+    },
+    "devDependencies": {
+        "eslint": "^10.15.0",
+        "vitest": "^5.1.1"
+    }
+}
