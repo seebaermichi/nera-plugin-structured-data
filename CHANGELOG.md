@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-11-21
+
+### Added
+
+-   First release. One schema.org JSON-LD `@graph` per rendered page, stored as the escaped string `meta.structuredData` and printed by the published view `views/index.pug` (include path `/vendor/plugin-structured-data/index`, published with `npx nera-structured-data`, `--force` to overwrite).
+-   The site entity (`Organization`, a `LocalBusiness` subtype such as `ProfessionalService`, or `Person`) and the `WebSite` node on every page, and a `BlogPosting` on pages whose frontmatter sets `is_blog_{lang}` (configurable as `articles.key` and `articles.type`). Ids are `<site>/#entity`, `<site>/#website` and `<page URL>#page`.
+-   `config/structured-data.yaml` with the `entity` keys `type`, `name`, `url`, `logo`, `image`, `description`, `email`, `telephone`, `address`, `same_as`, `area_served`, `opening_hours` and the `properties` passthrough, plus `website.name`; text values may be maps keyed by language.
+-   Absolute URLs from `origin` in `config/app.yaml` (else `app_origin` in `config/canonical-links.yaml`) that honour `base_path` and equal the canonical URL `@nera-static/plugin-canonical-links` writes.
+-   ISO 8601 `datePublished` (`date`, `datePublished`, `createdAt`) and `dateModified` (`updatedAt`, `updated`, `lastmod`), and the article image from `@nera-static/plugin-images` or frontmatter `image`.
+-   The frontmatter `structured_data` escape hatch: a mapping is merged over the page's node (`null` removes a key), `false` drops the page's structured data; malformed input is a build warning.
+-   Without the config file, `entity.name` or an origin, one hint per build and no output.
