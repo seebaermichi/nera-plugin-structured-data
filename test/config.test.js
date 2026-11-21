@@ -25,6 +25,7 @@ describe('normalizeConfig', () => {
             entity: { type: 'Organization' },
             website: {},
             articles: { key: 'is_blog_{lang}', type: 'BlogPosting' },
+            events: { key: 'event' },
         }
         expect(normalizeConfig({})).toEqual(expected)
         expect(normalizeConfig(null)).toEqual(expected)
@@ -54,10 +55,16 @@ describe('normalizeConfig', () => {
             opening_hours: 'Mo-Fr 09:00-17:00',
             properties: { founder: { '@type': 'Person', name: 'Jane' } },
         }
-        const config = normalizeConfig({ entity, website: { name: 'Site' }, articles: { key: 'post', type: 'Article' } })
+        const config = normalizeConfig({
+            entity,
+            website: { name: 'Site' },
+            articles: { key: 'post', type: 'Article' },
+            events: { key: 'happening' },
+        })
         expect(config.entity).toEqual({ ...entity, opening_hours: ['Mo-Fr 09:00-17:00'] })
         expect(config.website).toEqual({ name: 'Site' })
         expect(config.articles).toEqual({ key: 'post', type: 'Article' })
+        expect(config.events).toEqual({ key: 'happening' })
         expect(warnings()).toEqual([])
     })
 
@@ -77,9 +84,10 @@ describe('normalizeConfig', () => {
         const config = normalizeConfig({
             entity: { type: 42, name: ['x'], same_as: [1], address: [], properties: 'x', description: { de: 3 } },
             articles: { key: '', type: {} },
+            events: { key: true },
         })
         expect(config).toEqual(defaults())
-        expect(warnings()).toHaveLength(8)
+        expect(warnings()).toHaveLength(9)
         expect(warnings().every((line) => line.startsWith('⚠️ plugin-structured-data: config/structured-data.yaml: ignoring invalid'))).toBe(true)
         expect(warnings()[0]).toContain('entity.type 42')
     })
@@ -174,6 +182,7 @@ describe('resolveConfig', () => {
         expect(resolved.entity.area_served).toEqual(['Berlin', 'Brandenburg (de)'])
         expect(resolved.entity.type).toBe('Organization')
         expect(resolved.articles).toEqual({ key: 'is_blog_de', type: 'BlogPosting' })
+        expect(resolved.events).toEqual({ key: 'event' })
     })
 
     it('falls back to the site language', () => {

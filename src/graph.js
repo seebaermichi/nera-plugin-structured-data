@@ -1,12 +1,14 @@
 // The JSON-LD graph of one page (ROADMAP D2, D3, D6, D7): the site entity
 // and the WebSite node on every page, plus an article node on the pages the
 // `articles.key` frontmatter key marks, after the page's `structured_data`
-// escape hatch (D8). Nodes reference each other by `@id`
+// escape hatch (D8), and an Event node on the pages with an `events.key`
+// mapping (D10). Nodes reference each other by `@id`
 // within the one `@graph`. Empty fields may be left undefined here;
 // `serialize` drops them and sorts the keys.
 
 import { resolveConfig } from './config.js'
-import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate } from './dates.js'
+import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate, presentKey } from './dates.js'
+import { eventNode } from './event.js'
 import { OVERRIDE_KEY, applyOverride } from './override.js'
 import { absoluteUrl, pageUrl } from './urls.js'
 
@@ -184,13 +186,19 @@ function articleNode(meta, { type, site, lang, onWarning }) {
     const url = pageUrl(site, meta.href)
     const invalidDate = (key, value) =>
         onWarning(`${meta.href}: ignoring unparseable ${key} ${JSON.stringify(value)}`)
+    const datePublished = pickDate(meta, PUBLISHED_KEYS, invalidDate)
+    // D6: an unedited post's honest dateModified is its datePublished. Only
+    // when no update key is set: an unparseable one stays left out.
+    const dateModified = presentKey(meta, MODIFIED_KEYS)
+        ? pickDate(meta, MODIFIED_KEYS, invalidDate)
+        : datePublished
     return {
         '@id': pageNodeId(url),
         '@type': type,
         headline: text(meta.title),
         description: text(meta.description) || text(meta.sub_title),
-        datePublished: pickDate(meta, PUBLISHED_KEYS, invalidDate),
-        dateModified: pickDate(meta, MODIFIED_KEYS, invalidDate),
+        datePublished,
+        dateModified,
         image: articleImage(meta, site),
         author: ref(entityId(site)),
         publisher: ref(entityId(site)),
@@ -223,7 +231,7 @@ export function createGraphBuilder({ config, site, app = {}, onWarning = () => {
         if (meta[OVERRIDE_KEY] === false) return undefined
         // The page's own language, else the site's; core infers none.
         const lang = text(meta.lang) || text(app.lang)
-        const { entity, website, articles } = resolveConfig(config, { lang, app })
+        const { entity, website, articles, events } = resolveConfig(config, { lang, app })
         const page = applyOverride({
             override: meta[OVERRIDE_KEY],
             generated: meta[articles.key]
@@ -238,6 +246,17 @@ export function createGraphBuilder({ config, site, app = {}, onWarning = () => {
             websiteNode(website, { site, lang }),
         ]
         if (page) graph.push(page)
+        if (meta[events.key] !== undefined) {
+            const event = eventNode(meta, {
+                key: events.key,
+                site,
+                lang,
+                organizer: ref(entityId(site)),
+                image: articleImage(meta, site),
+                onWarning,
+            })
+            if (event) graph.push(event)
+        }
         return { '@context': CONTEXT, '@graph': graph }
     }
 }

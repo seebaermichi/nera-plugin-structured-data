@@ -62,3 +62,10 @@ website:
 articles:
     key: is_blog_{lang}
     type: BlogPosting
+
+# Event pages: those whose frontmatter has a mapping under this key get an
+# Event node `<page URL>#event`. It needs at least `startDate`; see the
+# README for `endDate`, `location` and the other fields. Change the key if
+# your pages already use `event` for something else.
+events:
+    key: event

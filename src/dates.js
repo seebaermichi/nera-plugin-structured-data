@@ -65,6 +65,16 @@ const isPresent = (value) =>
     value !== undefined && value !== null && !(typeof value === 'string' && value.trim() === '')
 
 /**
+ * The first of `keys` whose value in `meta` is present (not undefined, null
+ * or blank), or undefined when none is.
+ *
+ * @param {object} meta
+ * @param {string[]} keys
+ * @returns {string | undefined}
+ */
+export const presentKey = (meta, keys) => keys.find((name) => isPresent(meta?.[name]))
+
+/**
  * The first of `keys` present in `meta`, formatted. That key decides: an
  * unparseable value calls `onInvalid(key, value)` and gives undefined, so
  * the field is left out rather than taken from a later key.
@@ -75,7 +85,7 @@ const isPresent = (value) =>
  * @returns {string | undefined}
  */
 export function pickDate(meta, keys, onInvalid = () => {}) {
-    const key = keys.find((name) => isPresent(meta?.[name]))
+    const key = presentKey(meta, keys)
     if (key === undefined) return undefined
     const formatted = formatDate(meta[key])
     if (formatted === undefined) onInvalid(key, meta[key])

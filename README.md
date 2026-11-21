@@ -3,13 +3,14 @@
 [![Test](https://github.com/seebaermichi/nera-plugin-structured-data/actions/workflows/test.yml/badge.svg)](https://github.com/seebaermichi/nera-plugin-structured-data/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/@nera-static/plugin-structured-data)](https://www.npmjs.com/package/@nera-static/plugin-structured-data)
 
-A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that puts [schema.org](https://schema.org) structured data into the `<head>` of every page, as one JSON-LD `@graph`: who runs the site (an `Organization`, a `LocalBusiness` such as `ProfessionalService`, or a `Person`), the `WebSite`, and a `BlogPosting` on every blog post.
+A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that puts [schema.org](https://schema.org) structured data into the `<head>` of every page, as one JSON-LD `@graph`: who runs the site (an `Organization`, a `LocalBusiness` such as `ProfessionalService`, or a `Person`), the `WebSite`, a `BlogPosting` on every blog post, and an `Event` on the pages that announce one.
 
 📖 **Documentation:** [nera.js.org](https://nera.js.org)
 
 ## ✨ Features
 
 - One JSON-LD block per page, with the site entity and the `WebSite` on every page and a `BlogPosting` on the pages you mark as posts
+- An opt-in `Event` node from an `event:` mapping in the frontmatter
 - Nodes linked by stable `@id`s (`https://example.com/#entity`), so `author` and `publisher` always resolve
 - Absolute URLs that honour `base_path` and match `@nera-static/plugin-canonical-links` exactly
 - Multilingual: one graph per page in the page's language, with per-language config values
@@ -177,6 +178,14 @@ The package ships an annotated `config/structured-data.yaml` with every key (`no
 
 A page whose frontmatter sets `key` to a true value gets an article node of `type`. `{lang}` in the key is replaced by the page's language, so with the default a German post sets `is_blog_de: true` and an English one `is_blog_en: true`. On a site without any language, the default reads `is_blog`. Use `type: Article` or `NewsArticle` for other kinds of articles.
 
+### `events`: which pages announce an event
+
+| Key | Type | Default |
+| --- | --- | --- |
+| `key` | frontmatter key | `event` |
+
+A page whose frontmatter has a mapping under `key` gets an `Event` node; see [Events](#-events). If your pages already use `event:` for something else, set another key here, or every such page warns.
+
 ### Languages
 
 `entity.name`, `url`, `logo`, `image`, `description`, `email` and `telephone`, each value of an `address` mapping, each `area_served` entry, and `website.name` may instead be a map keyed by language:
@@ -204,7 +213,7 @@ The article node is built from the page's frontmatter:
 | `headline` | `title` |
 | `description` | `description`, else `sub_title` |
 | `datePublished` | `date`, else `datePublished`, else `createdAt` |
-| `dateModified` | `updatedAt`, else `updated`, else `lastmod` |
+| `dateModified` | `updatedAt`, else `updated`, else `lastmod`, else the `datePublished` above |
 | `image` | the Open Graph crop of `@nera-static/plugin-images` (`meta.images.image.og.src`), else `image` |
 | `author`, `publisher` | the site entity, by `@id` |
 | `inLanguage` | the page's language |
@@ -226,7 +235,50 @@ Dates:
 
 - A date without a time (`2026-10-01`) is written as `2026-10-01`, one with a time as a full ISO 8601 timestamp. A quoted ISO 8601 string is written as it is, and a time without an offset is never shifted into the build machine's time zone.
 - The first of the keys that is present decides. If its value is not a date, the field is left out and the build warns, naming the page.
+- A post without any of the update keys gets its `datePublished` as `dateModified`, the honest value for a post never edited. An update key whose value is not a date leaves `dateModified` out.
 - **A post with none of `date`, `datePublished` or `createdAt` gets the file's creation date**, because Nera fills `createdAt` from it when the frontmatter has none, and on CI every file is created at the time of the build. Give every post a `date:`.
+
+## 📅 Events
+
+A page with an `event:` mapping in its frontmatter gets an `Event` node `<page URL>#event`, next to its other nodes:
+
+```markdown
+---
+layout: pages/default.pug
+title: Nera meetup
+description: An evening about static sites.
+image: /img/meetup.jpg
+event:
+    startDate: '2026-12-03T19:00:00+01:00'
+    endDate: '2026-12-03T22:00:00+01:00'
+    location:
+        name: Example Hall
+        address:
+            streetAddress: Example Street 1
+            postalCode: '10115'
+            addressLocality: Berlin
+            addressCountry: DE
+    eventStatus: https://schema.org/EventScheduled
+---
+```
+
+| Field | From |
+| --- | --- |
+| `name` | `event.name`, else `title` |
+| `startDate` | `event.startDate`, required |
+| `endDate` | `event.endDate` |
+| `location` | `event.location`: a text becomes a `Place` with that `name`; a mapping becomes a `Place` (or the `@type` it sets), its `address` mapping a `PostalAddress` |
+| `description` | `event.description`, else `description` |
+| `image` | `event.image`, else the image a post would get (see [Blog posts](#-blog-posts)) |
+| `organizer` | the site entity, by `@id` |
+| `inLanguage` | the page's language |
+| `url` | the page URL |
+
+- Every other key of the mapping is copied into the node as it is, such as `eventStatus`, `offers`, `performer`, or a subtype as `@type` (`MusicEvent`, `BusinessEvent`, …). It may also replace `organizer`. Dates inside it are written like the article dates.
+- Google asks for a date and time with an offset (`2026-12-03T19:00:00+01:00`), or the date alone for an all-day event. Quote a date with a time, as above: unquoted, YAML turns it into a point in time, which is written in UTC (`2026-12-03T18:00:00.000Z`), the same moment without your offset.
+- Google requires `name`, `startDate` and a `location` with a postal `address` for an event to show as a rich result. Give `location` as a mapping with an `address`; a plain venue name is valid schema.org but not enough for Google.
+- Without a `startDate`, with one that is not a date, or with an `event:` that is not a mapping, the page gets no `Event` and the build warns, naming the page. An `endDate` or `location` that cannot be read is left out with a warning. The node's `@id` is fixed; setting it is ignored with a warning.
+- `structured_data: false` drops the event too. The `structured_data` escape hatch changes the page node, not the event.
 
 ## 🔧 The `structured_data` escape hatch
 
@@ -245,13 +297,8 @@ structured_data:
 
 ```yaml
 structured_data:
-    '@type': Event
-    name: Nera meetup
-    startDate: 2026-12-03T19:00:00+01:00
-    location:
-        '@type': Place
-        name: Example Hall
-        address: Example Street 1, Berlin
+    '@type': ContactPage
+    name: Contact
 ```
 
 **Drop** the page's structured data entirely, the entity and `WebSite` included:

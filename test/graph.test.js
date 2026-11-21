@@ -302,6 +302,28 @@ describe('the article node', () => {
         expect(onWarning).toHaveBeenCalledExactlyOnceWith('/blog/hello.html: ignoring unparseable date "soon"')
     })
 
+    it('falls back to datePublished for dateModified when no update key is set', () => {
+        const unedited = { ...post, updatedAt: undefined }
+        expect(node(emit(minimal, unedited), 'BlogPosting')).toMatchObject({
+            datePublished: '2026-10-01',
+            dateModified: '2026-10-01',
+        })
+        const fromCreatedAt = { ...unedited, date: undefined, createdAt: new Date('2026-09-01T10:20:30Z') }
+        expect(node(emit(minimal, fromCreatedAt), 'BlogPosting').dateModified).toBe('2026-09-01T10:20:30.000Z')
+        expect(node(emit(minimal, { ...unedited, lastmod: '2026-10-09' }), 'BlogPosting').dateModified)
+            .toBe('2026-10-09')
+    })
+
+    it('leaves dateModified out when the update key does not parse, or nothing gives a date', () => {
+        const onWarning = vi.fn()
+        const article = node(emit(minimal, { ...post, updatedAt: 'later' }, { onWarning }), 'BlogPosting')
+        expect(article.datePublished).toBe('2026-10-01')
+        expect(article).not.toHaveProperty('dateModified')
+        expect(onWarning).toHaveBeenCalledExactlyOnceWith('/blog/hello.html: ignoring unparseable updatedAt "later"')
+        const undated = { ...post, date: 'soon', updatedAt: undefined }
+        expect(node(emit(minimal, undated), 'BlogPosting')).not.toHaveProperty('dateModified')
+    })
+
     it('puts no date on a non-article page', () => {
         const graph = emit(minimal, { ...home, date: '2026-10-01', createdAt: new Date() })
         expect(JSON.stringify(graph)).not.toContain('date')

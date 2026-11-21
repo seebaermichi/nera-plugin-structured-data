@@ -196,6 +196,7 @@ describe('a bilingual site with config/structured-data.yaml', () => {
             '@id': 'https://example.com/blog/first.html#page',
             '@type': 'BlogPosting',
             author: { '@id': 'https://example.com/#entity' },
+            dateModified: '2026-10-01',
             datePublished: '2026-10-01',
             description: 'The first one',
             headline: 'First post',

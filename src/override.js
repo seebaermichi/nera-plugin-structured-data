@@ -31,8 +31,9 @@ function describe(value) {
 
 // A YAML date (`startDate: 2026-10-01`) is a `Date`, which JSON.stringify
 // would write as `2026-10-01T00:00:00.000Z`; written the D6 way instead, at
-// any depth. Everything else is copied as it is, nested objects included.
-function normalizeDates(value) {
+// any depth. Everything else is copied as it is, nested objects included,
+// into new objects and arrays, so the result shares nothing with the input.
+export function normalizeDates(value) {
     if (value instanceof Date) return formatDate(value)
     if (Array.isArray(value)) return value.map(normalizeDates)
     if (isPlainObject(value)) {

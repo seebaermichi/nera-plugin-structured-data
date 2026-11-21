@@ -5,6 +5,7 @@
 
 import path from 'path'
 import { getConfig } from '@nera-static/plugin-utils'
+import { DEFAULT_EVENT_KEY } from './event.js'
 import { warn } from './warn.js'
 
 export const CONFIG_FILE = 'structured-data.yaml'
@@ -78,12 +79,17 @@ const ARTICLE_READERS = {
     type: readText,
 }
 
+const EVENT_READERS = {
+    key: readText,
+}
+
 /** The full default config: what a site without the file gets. */
 export function defaults() {
     return {
         entity: { type: DEFAULT_ENTITY_TYPE },
         website: {},
         articles: { key: DEFAULT_ARTICLE_KEY, type: DEFAULT_ARTICLE_TYPE },
+        events: { key: DEFAULT_EVENT_KEY },
     }
 }
 
@@ -113,6 +119,7 @@ const BLOCKS = {
     entity: ENTITY_READERS,
     website: WEBSITE_READERS,
     articles: ARTICLE_READERS,
+    events: EVENT_READERS,
 }
 
 /**
@@ -121,7 +128,12 @@ const BLOCKS = {
  * never fails the build. Pure apart from warnings.
  *
  * @param {unknown} raw parsed `config/structured-data.yaml`
- * @returns {{ entity: object, website: object, articles: { key: string, type: string } }}
+ * @returns {{
+ *     entity: object,
+ *     website: object,
+ *     articles: { key: string, type: string },
+ *     events: { key: string },
+ * }}
  */
 export function normalizeConfig(raw) {
     const config = defaults()
@@ -194,7 +206,8 @@ export function articleKey(key, lang) {
 /**
  * The normalised config resolved for one page: every per-language value
  * picked for `lang` (`meta.lang || app.lang`), `website.name` falling back
- * to `app.name`, and the article key filled in. Values that do not resolve
+ * to `app.name`, and the article key filled in. The event key is used as
+ * written, with no `{lang}`. Values that do not resolve
  * are undefined; serialisation drops them.
  *
  * @param {ReturnType<typeof normalizeConfig>} config
@@ -203,7 +216,7 @@ export function articleKey(key, lang) {
 export function resolveConfig(config, { lang, app } = {}) {
     const fallbackLang = app?.lang
     const text = (value) => localize(value, lang, fallbackLang)
-    const { entity, website, articles } = config
+    const { entity, website, articles, events } = config
     return {
         entity: {
             type: entity.type,
@@ -226,6 +239,9 @@ export function resolveConfig(config, { lang, app } = {}) {
         articles: {
             key: articleKey(articles.key, lang),
             type: articles.type,
+        },
+        events: {
+            key: events.key,
         },
     }
 }
