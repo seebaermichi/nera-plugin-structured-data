@@ -1,11 +1,13 @@
 // The JSON-LD graph of one page (ROADMAP D2, D3, D6, D7): the site entity
 // and the WebSite node on every page, plus an article node on the pages the
-// `articles.key` frontmatter key marks. Nodes reference each other by `@id`
+// `articles.key` frontmatter key marks, after the page's `structured_data`
+// escape hatch (D8). Nodes reference each other by `@id`
 // within the one `@graph`. Empty fields may be left undefined here;
 // `serialize` drops them and sorts the keys.
 
 import { resolveConfig } from './config.js'
 import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate } from './dates.js'
+import { OVERRIDE_KEY, applyOverride } from './override.js'
 import { absoluteUrl, pageUrl } from './urls.js'
 
 export const CONTEXT = 'https://schema.org'
@@ -167,6 +169,13 @@ function websiteNode(website, { site, lang }) {
     }
 }
 
+// The node a non-article page starts from when its frontmatter brings its
+// own (D8); the override supplies `@type` and everything else.
+function scaffoldNode(meta, { site, lang }) {
+    const url = pageUrl(site, meta.href)
+    return { '@id': pageNodeId(url), url, inLanguage: lang }
+}
+
 // D7: plugin-images' 1200×630 crop over the frontmatter image.
 const articleImage = (meta, site) =>
     absoluteUrl(meta.images?.image?.og?.src, site) || absoluteUrl(meta.image, site)
@@ -201,23 +210,34 @@ function articleNode(meta, { type, site, lang, onWarning }) {
  *     app?: object,
  *     onWarning?: (message: string) => void,
  * }} options `site` is `siteUrl(origin, app.basePath)`
- * @returns {(meta: object) => object} the page's `{ '@context', '@graph' }`
+ * @returns {(meta: object) => object | undefined} the page's
+ *     `{ '@context', '@graph' }`, or undefined when its frontmatter sets
+ *     `structured_data: false`
  */
 export function createGraphBuilder({ config, site, app = {}, onWarning = () => {} }) {
     const openingHours = openingHoursSpecification(config.entity.opening_hours, onWarning)
     const properties = passthrough(config.entity.properties, onWarning)
 
     return (meta) => {
+        // D8: no block at all, and no date warnings for a page that emits none.
+        if (meta[OVERRIDE_KEY] === false) return undefined
         // The page's own language, else the site's; core infers none.
         const lang = text(meta.lang) || text(app.lang)
         const { entity, website, articles } = resolveConfig(config, { lang, app })
+        const page = applyOverride({
+            override: meta[OVERRIDE_KEY],
+            generated: meta[articles.key]
+                ? articleNode(meta, { type: articles.type, site, lang, onWarning })
+                : undefined,
+            scaffold: scaffoldNode(meta, { site, lang }),
+            href: meta.href,
+            onWarning,
+        })
         const graph = [
             entityNode(entity, { site, openingHours, properties }),
             websiteNode(website, { site, lang }),
         ]
-        if (meta[articles.key]) {
-            graph.push(articleNode(meta, { type: articles.type, site, lang, onWarning }))
-        }
+        if (page) graph.push(page)
         return { '@context': CONTEXT, '@graph': graph }
     }
 }
