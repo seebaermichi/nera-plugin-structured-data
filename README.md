@@ -54,6 +54,18 @@ head
 
 The leading slash makes the path root-absolute: it resolves against your views folder (`theme/views/` on a site scaffolded with `nera new`), wherever the including file sits. A page without structured data (no config, or `structured_data: false`) gets no tag at all.
 
+### Plugin order
+
+The plugin gives structured data only to the pages that exist when it runs. Plugins run in alphabetical order by default, so a plugin that adds pages and sorts after it, such as `@nera-static/plugin-tags` with its tag pages, adds them too late. List this plugin under `end:` in `config/plugin-order.yaml` so it runs after every page exists, and after `@nera-static/plugin-images` has created the Open Graph image:
+
+```yaml
+plugin-order:
+    - end:
+          - plugin-structured-data
+```
+
+If `end:` already lists plugins, such as `plugin-canonical-links`, add it to the same list. The order among them does not matter.
+
 ## 🛠️ Template publishing
 
 Copy the view into your project:
