@@ -2,10 +2,12 @@
 // and the WebSite node on every page, plus an article node on the pages the
 // `articles.key` frontmatter key marks, after the page's `structured_data`
 // escape hatch (D8), and an Event node on the pages with an `events.key`
-// mapping (D10). Nodes reference each other by `@id`
+// mapping (D10), and with `breadcrumbs: true` a BreadcrumbList (D11).
+// Nodes reference each other by `@id`
 // within the one `@graph`. Empty fields may be left undefined here;
 // `serialize` drops them and sorts the keys.
 
+import { createBreadcrumbs } from './breadcrumbs.js'
 import { resolveConfig } from './config.js'
 import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate, presentKey } from './dates.js'
 import { eventNode } from './event.js'
@@ -216,15 +218,18 @@ function articleNode(meta, { type, site, lang, onWarning }) {
  *     config: ReturnType<import('./config.js').normalizeConfig>,
  *     site: string,
  *     app?: object,
+ *     pagesData?: Array<{ meta?: object }>,
  *     onWarning?: (message: string) => void,
- * }} options `site` is `siteUrl(origin, app.basePath)`
+ * }} options `site` is `siteUrl(origin, app.basePath)`; `pagesData` (every
+ *     page of the build) is where breadcrumbs find the ancestor index pages
  * @returns {(meta: object) => object | undefined} the page's
  *     `{ '@context', '@graph' }`, or undefined when its frontmatter sets
  *     `structured_data: false`
  */
-export function createGraphBuilder({ config, site, app = {}, onWarning = () => {} }) {
+export function createGraphBuilder({ config, site, app = {}, pagesData = [], onWarning = () => {} }) {
     const openingHours = openingHoursSpecification(config.entity.opening_hours, onWarning)
     const properties = passthrough(config.entity.properties, onWarning)
+    const breadcrumbs = config.breadcrumbs ? createBreadcrumbs({ pagesData, site, app }) : undefined
 
     return (meta) => {
         // D8: no block at all, and no date warnings for a page that emits none.
@@ -257,6 +262,8 @@ export function createGraphBuilder({ config, site, app = {}, onWarning = () => {
             })
             if (event) graph.push(event)
         }
+        const trail = breadcrumbs?.(meta, lang)
+        if (trail) graph.push(trail)
         return { '@context': CONTEXT, '@graph': graph }
     }
 }

@@ -83,6 +83,11 @@ const EVENT_READERS = {
     key: readText,
 }
 
+// The top-level keys that are a single value rather than a block.
+const SETTING_READERS = {
+    breadcrumbs: (key, value) => (typeof value === 'boolean' ? value : invalid(key, value)),
+}
+
 /** The full default config: what a site without the file gets. */
 export function defaults() {
     return {
@@ -90,6 +95,7 @@ export function defaults() {
         website: {},
         articles: { key: DEFAULT_ARTICLE_KEY, type: DEFAULT_ARTICLE_TYPE },
         events: { key: DEFAULT_EVENT_KEY },
+        breadcrumbs: false,
     }
 }
 
@@ -133,6 +139,7 @@ const BLOCKS = {
  *     website: object,
  *     articles: { key: string, type: string },
  *     events: { key: string },
+ *     breadcrumbs: boolean,
  * }}
  */
 export function normalizeConfig(raw) {
@@ -143,6 +150,13 @@ export function normalizeConfig(raw) {
         return config
     }
     for (const [name, value] of Object.entries(raw)) {
+        const readSetting = SETTING_READERS[name]
+        if (readSetting) {
+            // Empty in YAML reads as null and keeps the default.
+            const result = value === null ? undefined : readSetting(name, value)
+            if (result !== undefined) config[name] = result
+            continue
+        }
         const readers = BLOCKS[name]
         if (!readers) {
             warn(`config/${CONFIG_FILE}: ignoring unknown key ${show(name)}`)

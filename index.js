@@ -48,6 +48,7 @@ export function getMetaData({ app = {}, pagesData = [] } = {}) {
         config,
         site: siteUrl(origin, app.basePath),
         app,
+        pagesData,
         onWarning: warn,
     })
     return pagesData.map((page) => {

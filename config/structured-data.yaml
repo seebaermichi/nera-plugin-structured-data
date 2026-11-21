@@ -69,3 +69,10 @@ articles:
 # your pages already use `event` for something else.
 events:
     key: event
+
+# Breadcrumbs: with true, every page gets a BreadcrumbList
+# `<page URL>#breadcrumbs`, built from the index pages of its folders
+# (`/index.html`, `/blog/index.html`, …) and their `title`, then the page
+# itself. A folder without a rendered, titled index page in the page's
+# language is skipped; a trail of fewer than two items is left out.
+breadcrumbs: false

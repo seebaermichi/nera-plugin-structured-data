@@ -11,6 +11,7 @@ A plugin for the [Nera](https://github.com/seebaermichi/nera) static site genera
 
 - One JSON-LD block per page, with the site entity and the `WebSite` on every page and a `BlogPosting` on the pages you mark as posts
 - An opt-in `Event` node from an `event:` mapping in the frontmatter
+- An opt-in `BreadcrumbList` from the index pages of a page's folders
 - Nodes linked by stable `@id`s (`https://example.com/#entity`), so `author` and `publisher` always resolve
 - Absolute URLs that honour `base_path` and match `@nera-static/plugin-canonical-links` exactly
 - Multilingual: one graph per page in the page's language, with per-language config values
@@ -130,6 +131,8 @@ Every other page gets the first two nodes only. The ids are part of the plugin's
 | site entity | `<site>/#entity` |
 | `WebSite` | `<site>/#website` |
 | the page's node (`BlogPosting`, or your own via `structured_data`) | `<page URL>#page` |
+| `Event` (opt-in, see [Events](#-events)) | `<page URL>#event` |
+| `BreadcrumbList` (opt-in, see [`breadcrumbs`](#breadcrumbs-a-trail-per-page)) | `<page URL>#breadcrumbs` |
 
 `<site>` is the origin without a trailing slash, plus `base_path` (`https://example.com/sub`). `<page URL>` is `<site>` plus the page's path (`/blog/hello.html`), the same URL `@nera-static/plugin-canonical-links` writes into `<link rel="canonical">`. Empty fields are left out, never written as `""` or `null`, and the keys are sorted, so the same site always gives the same output.
 
@@ -185,6 +188,28 @@ A page whose frontmatter sets `key` to a true value gets an article node of `typ
 | `key` | frontmatter key | `event` |
 
 A page whose frontmatter has a mapping under `key` gets an `Event` node; see [Events](#-events). If your pages already use `event:` for something else, set another key here, or every such page warns.
+
+### `breadcrumbs`: a trail per page
+
+| Key | Type | Default |
+| --- | --- | --- |
+| `breadcrumbs` | `true` or `false` | `false` |
+
+```yaml
+breadcrumbs: true
+```
+
+With `true`, every page gets a `BreadcrumbList` node `<page URL>#breadcrumbs`. Its trail is the index page of each folder above the page, from the top down, then the page itself; each item has `position`, `name` (the page's `title`) and `item` (its absolute URL, the same as its canonical link). For `pages/de/blog/2026/first.md`:
+
+| `position` | `name` | `item` |
+| --- | --- | --- |
+| 1 | `title` of `pages/de/index.md` | `https://example.com/de/index.html` |
+| 2 | `title` of `pages/de/blog/index.md` | `https://example.com/de/blog/index.html` |
+| 3 | `title` of the page | `https://example.com/de/blog/2026/first.html` |
+
+- A folder whose index page is missing, has no `layout` (Nera does not render it) or no `title` is skipped; above, `pages/de/blog/2026/` has none.
+- An index page in another language than the page is skipped too, so a German trail starts at `/de/index.html`, not at the English home page.
+- An index page lists itself once, as the last item. A trail of fewer than two items, such as the home page's, is left out, as Google requires at least two. A page without a `title` gets no trail.
 
 ### Languages
 

@@ -26,6 +26,7 @@ describe('normalizeConfig', () => {
             website: {},
             articles: { key: 'is_blog_{lang}', type: 'BlogPosting' },
             events: { key: 'event' },
+            breadcrumbs: false,
         }
         expect(normalizeConfig({})).toEqual(expected)
         expect(normalizeConfig(null)).toEqual(expected)
@@ -35,7 +36,9 @@ describe('normalizeConfig', () => {
     })
 
     it('keeps the defaults for a block or key left empty', () => {
-        expect(normalizeConfig({ entity: null, website: null, articles: { key: null } })).toEqual(defaults())
+        expect(
+            normalizeConfig({ entity: null, website: null, articles: { key: null }, breadcrumbs: null })
+        ).toEqual(defaults())
         expect(warnings()).toEqual([])
     })
 
@@ -60,7 +63,9 @@ describe('normalizeConfig', () => {
             website: { name: 'Site' },
             articles: { key: 'post', type: 'Article' },
             events: { key: 'happening' },
+            breadcrumbs: true,
         })
+        expect(config.breadcrumbs).toBe(true)
         expect(config.entity).toEqual({ ...entity, opening_hours: ['Mo-Fr 09:00-17:00'] })
         expect(config.website).toEqual({ name: 'Site' })
         expect(config.articles).toEqual({ key: 'post', type: 'Article' })
@@ -85,9 +90,11 @@ describe('normalizeConfig', () => {
             entity: { type: 42, name: ['x'], same_as: [1], address: [], properties: 'x', description: { de: 3 } },
             articles: { key: '', type: {} },
             events: { key: true },
+            breadcrumbs: 'yes',
         })
         expect(config).toEqual(defaults())
-        expect(warnings()).toHaveLength(9)
+        expect(warnings()).toHaveLength(10)
+        expect(warnings()[9]).toContain('breadcrumbs "yes"')
         expect(warnings().every((line) => line.startsWith('⚠️ plugin-structured-data: config/structured-data.yaml: ignoring invalid'))).toBe(true)
         expect(warnings()[0]).toContain('entity.type 42')
     })

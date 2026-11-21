@@ -281,6 +281,61 @@ describe('a site deployed under base_path', () => {
     })
 })
 
+describe('a site with breadcrumbs: true under base_path', () => {
+    let pages
+
+    beforeAll(async () => {
+        const root = makeSite({
+            'config/app.yaml': 'name: Demo\nlang: en\norigin: https://example.com\nbase_path: /sub/\n',
+            'config/structured-data.yaml': `${CONFIG}breadcrumbs: true\n`,
+            'pages/de/blog/index.md': page('title: Blog\nlayout: layout.pug\nlang: de\nslug: blog'),
+        })
+        expect(await build(root)).toEqual([])
+        pages = readPages(root)
+    }, 60_000)
+
+    const trailOf = (html) => byType(graphOf(html), 'BreadcrumbList')
+
+    it('gives the nested German post one trail from the German root, /sub in every URL once', () => {
+        const html = pages['de/blog/erster.html']
+        expect(graphOf(html).filter((node) => node['@type'] === 'BreadcrumbList')).toHaveLength(1)
+        expect(trailOf(html)).toEqual({
+            '@id': 'https://example.com/sub/de/blog/erster.html#breadcrumbs',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+                {
+                    '@type': 'ListItem',
+                    item: 'https://example.com/sub/de/index.html',
+                    name: 'Start',
+                    position: 1,
+                },
+                {
+                    '@type': 'ListItem',
+                    item: 'https://example.com/sub/de/blog/index.html',
+                    name: 'Blog',
+                    position: 2,
+                },
+                {
+                    '@type': 'ListItem',
+                    item: 'https://example.com/sub/de/blog/erster.html',
+                    name: 'Erster Beitrag',
+                    position: 3,
+                },
+            ],
+        })
+        expect(trailOf(html).itemListElement.at(-1).item).toBe(canonical(html))
+    })
+
+    it('skips the missing /blog/ level and leaves single-item trails out', () => {
+        expect(trailOf(pages['blog/first.html']).itemListElement.map((item) => item.name)).toEqual([
+            'Home',
+            'First post',
+        ])
+        expect(trailOf(pages['index.html'])).toBeUndefined()
+        expect(trailOf(pages['de/index.html'])).toBeUndefined()
+    })
+})
+
 describe('a site without config/structured-data.yaml', () => {
     let warnings
     let pages

@@ -15,5 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Absolute URLs from `origin` in `config/app.yaml` (else `app_origin` in `config/canonical-links.yaml`) that honour `base_path` and equal the canonical URL `@nera-static/plugin-canonical-links` writes.
 -   ISO 8601 `datePublished` (`date`, `datePublished`, `createdAt`) and `dateModified` (`updatedAt`, `updated`, `lastmod`, else `datePublished`), and the article image from `@nera-static/plugin-images` or frontmatter `image`.
 -   An opt-in `Event` node `<page URL>#event` from a frontmatter `event:` mapping (key configurable as `events.key`): `name`, `startDate` (required), `endDate`, `location` as a `Place`, `description`, `image`, `organizer` (the site entity), `inLanguage`, `url`, and any other key copied as it is.
+-   An opt-in `BreadcrumbList` `<page URL>#breadcrumbs` with `breadcrumbs: true`: the titled index pages of the page's folders in its language, shallowest first, then the page itself, each with `position`, `name` and an absolute `item` URL; left out below two items.
 -   The frontmatter `structured_data` escape hatch: a mapping is merged over the page's node (`null` removes a key), `false` drops the page's structured data; malformed input is a build warning.
 -   Without the config file, `entity.name` or an origin, one hint per build and no output.
