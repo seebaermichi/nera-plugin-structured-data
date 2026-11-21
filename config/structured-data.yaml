@@ -1,0 +1,61 @@
+# @nera-static/plugin-structured-data — copy this file to your site's config/
+# folder and edit it there. Active lines are the defaults; commented lines
+# show every other key.
+#
+# Without this file in your site, or without entity.name, the plugin emits
+# nothing and prints one hint. The site origin comes from `origin` in
+# config/app.yaml (else `app_origin` in config/canonical-links.yaml); without
+# it nothing is emitted either.
+#
+# Every text value below may instead be a map keyed by language, resolved by
+# the page's `lang` (else `lang` in config/app.yaml):
+#   description:
+#       de: Webentwicklung in Berlin
+#       en: Web development in Berlin
+#
+# Relative URLs (`/img/logo.png`) are made absolute against the origin and
+# base_path; absolute URLs are kept as they are.
+
+# The site entity: who runs the site. On every page as `<site>/#entity`.
+entity:
+    # A schema.org type: Organization, LocalBusiness or one of its subtypes
+    # (ProfessionalService, Restaurant, …), or Person. A list of types works too.
+    type: Organization
+    # name: Example Ltd.                # required for any output
+    # url: /                            # defaults to the site URL
+    # logo: /img/logo.png
+    # image: /img/office.jpg
+    # description: What the organisation does, in one sentence.
+    # email: hello@example.com
+    # telephone: '+49 30 1234567'
+    # A one-line text, or a PostalAddress with schema.org property names
+    # (each value may be a language map):
+    # address:
+    #     streetAddress: Example Street 1
+    #     postalCode: '10115'
+    #     addressLocality: Berlin
+    #     addressCountry: DE
+    # same_as:                          # profiles elsewhere (string or list)
+    #     - https://github.com/example
+    #     - https://www.linkedin.com/company/example
+    # area_served: Berlin               # string or list
+    # opening_hours:                    # schema.org openingHours, string or list
+    #     - Mo-Fr 09:00-17:00
+    # Anything not modelled above, copied verbatim into the entity node
+    # (no language maps here):
+    # properties:
+    #     founder:
+    #         '@type': Person
+    #         name: Jane Doe
+    #     knowsAbout:
+    #         - Web development
+
+# The WebSite node, on every page as `<site>/#website`.
+website:
+    # name: Example                     # defaults to `name` in config/app.yaml
+
+# Article pages: those whose frontmatter sets this key to true get an
+# article node. `{lang}` is replaced by the page's language.
+articles:
+    key: is_blog_{lang}
+    type: BlogPosting
