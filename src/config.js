@@ -1,7 +1,7 @@
 // The site's `config/structured-data.yaml` (ROADMAP D4): read inside the
 // hook, normalised key by key with a JS fallback for each, and resolved per
 // page language. `getConfig` returns `{}` for a missing file; whether there
-// is enough to emit anything (`entity.name`, D5) is the caller's check.
+// is enough to emit anything (an entity name, D5) is the caller's check.
 
 import path from 'path'
 import { getConfig } from '@nera-static/plugin-utils'
@@ -209,6 +209,16 @@ function localizeAddress(address, lang, fallbackLang) {
 }
 
 /**
+ * The site's `name` from `config/app.yaml`, the fallback for both
+ * `entity.name` and `website.name`; undefined when it is not a non-empty
+ * string.
+ *
+ * @param {object} [app]
+ * @returns {string | undefined}
+ */
+export const appName = (app) => (isText(app?.name) ? app.name : undefined)
+
+/**
  * The article selector key for a language: `{lang}` replaced by it. Without
  * a language, `{lang}` goes together with the `_` or `-` before it, so the
  * default reads `is_blog` rather than `is_blog_undefined`.
@@ -219,10 +229,10 @@ export function articleKey(key, lang) {
 
 /**
  * The normalised config resolved for one page: every per-language value
- * picked for `lang` (`meta.lang || app.lang`), `website.name` falling back
- * to `app.name`, and the article key filled in. The event key is used as
- * written, with no `{lang}`. Values that do not resolve
- * are undefined; serialisation drops them.
+ * picked for `lang` (`meta.lang || app.lang`), `entity.name` and
+ * `website.name` falling back to `app.name`, and the article key filled
+ * in. The event key is used as written, with no `{lang}`. Values that do
+ * not resolve are undefined; serialisation drops them.
  *
  * @param {ReturnType<typeof normalizeConfig>} config
  * @param {{ lang?: string, app?: object }} options
@@ -234,7 +244,7 @@ export function resolveConfig(config, { lang, app } = {}) {
     return {
         entity: {
             type: entity.type,
-            name: text(entity.name),
+            name: text(entity.name) || appName(app),
             url: text(entity.url),
             logo: text(entity.logo),
             image: text(entity.image),
@@ -248,7 +258,7 @@ export function resolveConfig(config, { lang, app } = {}) {
             properties: entity.properties,
         },
         website: {
-            name: text(website.name) || (isText(app?.name) ? app.name : undefined),
+            name: text(website.name) || appName(app),
         },
         articles: {
             key: articleKey(articles.key, lang),

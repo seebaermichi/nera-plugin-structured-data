@@ -233,7 +233,8 @@ describe('a bilingual site with config/structured-data.yaml', () => {
         const plain = readPages(without)
         for (const [file, html] of Object.entries(pages)) {
             expect(head(html).replace(SCRIPT, '').replace(/\n\s*\n/g, '\n'), file).toBe(
-                head(plain[file]).replace(/\n\s*\n/g, '\n')
+                // The config-less build emits JSON-LD too (entity named after app.name).
+                head(plain[file]).replace(SCRIPT, '').replace(/\n\s*\n/g, '\n')
             )
             expect(head(html), file).toContain('rel="canonical"')
         }
@@ -342,6 +343,32 @@ describe('a site without config/structured-data.yaml', () => {
 
     beforeAll(async () => {
         const root = makeSite({ 'config/structured-data.yaml': null })
+        warnings = await build(root)
+        pages = readPages(root)
+    }, 60_000)
+
+    it('builds without warnings', () => {
+        expect(warnings).toEqual([])
+    })
+
+    it('names an Organization after app.name', () => {
+        expect(scripts(pages['index.html'])).toHaveLength(1)
+        const graph = graphOf(pages['index.html'])
+        expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite'])
+        expect(graph[0].name).toBe('Demo')
+        expect(graph[1].name).toBe('Demo')
+    })
+})
+
+describe('a site without config/structured-data.yaml and without app.name', () => {
+    let warnings
+    let pages
+
+    beforeAll(async () => {
+        const root = makeSite({
+            'config/structured-data.yaml': null,
+            'config/app.yaml': 'lang: en\norigin: https://example.com/\n',
+        })
         warnings = await build(root)
         pages = readPages(root)
     }, 60_000)

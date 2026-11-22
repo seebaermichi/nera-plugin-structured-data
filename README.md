@@ -35,7 +35,7 @@ origin: https://example.com
 
 A site that already uses `@nera-static/plugin-canonical-links` can keep its origin there instead: without `origin` in `config/app.yaml` the plugin reads `app_origin` from `config/canonical-links.yaml`.
 
-And a `config/structured-data.yaml` that names the site entity:
+And, usually, a `config/structured-data.yaml` that describes the site entity:
 
 ```yaml
 entity:
@@ -43,7 +43,7 @@ entity:
     name: Example Ltd.
 ```
 
-Without that file, without `entity.name`, or without an origin, the build prints one hint and the pages get no structured data. Nothing else changes.
+Without `entity.name` the entity is named after `name` in `config/app.yaml`, so a site without the file still gets an `Organization` with the site's name. Without either name, or without an origin, the build prints one hint and the pages get no structured data. Nothing else changes.
 
 ## 🧩 Usage
 
@@ -140,14 +140,14 @@ The plugin writes `meta.structuredData` on every page with a `layout`. It adds n
 
 ## ⚙️ Configuration
 
-The package ships an annotated `config/structured-data.yaml` with every key (`node_modules/@nera-static/plugin-structured-data/config/structured-data.yaml`); copy it into your site's `config/` folder and edit it there. Only `entity.name` is required.
+The package ships an annotated `config/structured-data.yaml` with every key (`node_modules/@nera-static/plugin-structured-data/config/structured-data.yaml`); copy it into your site's `config/` folder and edit it there. Every key is optional; set `entity.name` when the entity's name differs from the site's `name`.
 
 ### `entity`: who runs the site
 
 | Key | Type | Written as | Default |
 | --- | --- | --- | --- |
 | `type` | schema.org type, or a list of types | `@type` | `Organization` |
-| `name` | text | `name` | none; required for any output |
+| `name` | text | `name` | `name` from `config/app.yaml`; one of the two is required for any output |
 | `url` | URL | `url` | the site root, `<site>/` |
 | `logo` | URL | `logo` | omitted |
 | `image` | URL | `image` | omitted |
@@ -224,7 +224,7 @@ entity:
         en: Web development in Berlin
 ```
 
-A page's language is its frontmatter `lang`, else `lang` from `config/app.yaml`. A map without an entry for the page's language falls back to the site's `lang`, and else the field is left out. `properties` is copied without language resolution.
+A page's language is its frontmatter `lang`, else `lang` from `config/app.yaml`. A map without an entry for the page's language falls back to the site's `lang`, and else the field is left out (`entity.name` and `website.name` then use `name` from `config/app.yaml`). `properties` is copied without language resolution.
 
 ### Invalid values
 

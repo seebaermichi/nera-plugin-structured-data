@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-22
+
+### Changed
+
+-   `entity.name` defaults to `name` in `config/app.yaml`, like `website.name` already did, so a site without `config/structured-data.yaml` or without `entity.name` gets an `Organization` named after the site instead of no output. A per-language `entity.name` without an entry for the page's language (or `app.lang`) falls back the same way. The hint now fires only when neither name is set, and says so.
+
 ## [1.0.1] - 2026-11-22
 
 ### Fixed

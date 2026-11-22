@@ -198,6 +198,21 @@ describe('resolveConfig', () => {
         expect(resolved.entity.address.addressCountry).toBe('Germany')
     })
 
+    it('falls back to app.name for the entity name', () => {
+        const unnamed = normalizeConfig({})
+        expect(resolveConfig(unnamed, { lang: 'en', app: { name: 'Site' } }).entity.name).toBe('Site')
+        expect(resolveConfig(unnamed, { lang: 'en', app: { name: '  ' } }).entity.name).toBeUndefined()
+        expect(resolveConfig(unnamed, { lang: 'en', app: {} }).entity.name).toBeUndefined()
+        const named = normalizeConfig({ entity: { name: 'Example Ltd.' } })
+        expect(resolveConfig(named, { lang: 'en', app: { name: 'Site' } }).entity.name).toBe('Example Ltd.')
+    })
+
+    it('prefers the per-language entity name, then app.name when the map has no entry', () => {
+        const site = { lang: 'fr', name: 'Site' }
+        expect(resolveConfig(config, { lang: 'de', app: site }).entity.name).toBe('Beispiel GmbH')
+        expect(resolveConfig(config, { lang: 'es', app: site }).entity.name).toBe('Site')
+    })
+
     it('falls back to app.name for the website name', () => {
         expect(resolveConfig(config, { lang: 'en', app: { name: 'Site' } }).website.name).toBe('Site')
         const named = normalizeConfig({ website: { name: { de: 'Seite', en: 'Site EN' } } })

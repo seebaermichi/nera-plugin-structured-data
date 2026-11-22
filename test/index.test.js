@@ -85,12 +85,30 @@ describe('getMetaData', () => {
         ['no config file', {}],
         ['a config without entity.name', { 'config/structured-data.yaml': 'entity:\n    type: Person\n' }],
         ['an empty config', { 'config/structured-data.yaml': '# all commented out\n' }],
-    ])('warns once and leaves the pages unchanged with %s', (_, files) => {
+    ])('warns once and leaves the pages unchanged with %s and no app.name', (_, files) => {
         const input = pages()
-        const result = run(files, { app, pagesData: input })
+        const result = run(files, { app: { ...app, name: undefined }, pagesData: input })
         expect(result).toBe(input)
         expect(result).toEqual(pages())
         expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${plugin.NO_ENTITY_HINT}`])
+    })
+
+    it.each([
+        ['no config file', {}],
+        ['a config without entity.name', { 'config/structured-data.yaml': 'entity:\n    type: Person\n' }],
+    ])('names the entity after app.name with %s', (_, files) => {
+        const [home] = run(files, { app, pagesData: pages() })
+        const [entity, website] = JSON.parse(home.meta.structuredData)['@graph']
+        expect(entity.name).toBe('Example')
+        expect(website.name).toBe('Example')
+        expect(warnings()).toEqual([])
+    })
+
+    it('prefers entity.name over app.name', () => {
+        const [home] = run({ 'config/structured-data.yaml': CONFIG }, { app, pagesData: pages() })
+        const [entity, website] = JSON.parse(home.meta.structuredData)['@graph']
+        expect(entity.name).toBe('Example GmbH')
+        expect(website.name).toBe('Example')
     })
 
     it('warns once and leaves the pages unchanged without an origin', () => {

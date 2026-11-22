@@ -2,8 +2,8 @@
 # folder and edit it there. Active lines are the defaults; commented lines
 # show every other key.
 #
-# Without this file in your site, or without entity.name, the plugin emits
-# nothing and prints one hint. The site origin comes from `origin` in
+# entity.name defaults to `name` in config/app.yaml; without either the plugin
+# emits nothing and prints one hint. The site origin comes from `origin` in
 # config/app.yaml (else `app_origin` in config/canonical-links.yaml); without
 # it nothing is emitted either.
 #
@@ -21,7 +21,7 @@ entity:
     # A schema.org type: Organization, LocalBusiness or one of its subtypes
     # (ProfessionalService, Restaurant, …), or Person. A list of types works too.
     type: Organization
-    # name: Example Ltd.                # required for any output
+    # name: Example Ltd.                # defaults to `name` in config/app.yaml
     # url: /                            # defaults to the site URL
     # logo: /img/logo.png
     # image: /img/office.jpg
