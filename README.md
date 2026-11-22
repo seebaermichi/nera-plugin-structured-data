@@ -138,6 +138,15 @@ Every other page gets the first two nodes only. The ids are part of the plugin's
 
 The plugin writes `meta.structuredData` on every page with a `layout`. It adds nothing to `app` and writes no files.
 
+### Checking the output
+
+`nera check` and `nera build --check` run the output rule `seo-jsonld` of `@nera-static/validate` (1.8.0 or later; `npm update` brings it into an existing site through `@nera-static/nera`). It warns, with file and line, about a `<script type="application/ld+json">` block that is empty or not valid JSON, or whose top-level object (or an item of its top-level array) has no `@context`. Such a block is invisible in the browser, and search engines ignore it whole. The rule does not check whether the types and properties are valid schema.org, nor Google's requirements for a rich result: test a built page with the [Schema Markup Validator](https://validator.schema.org) and Google's [Rich Results Test](https://search.google.com/test/rich-results) for that. To silence the rule on some paths, list them in `config/validate.yaml`:
+
+```yaml
+ignore:
+    seo-jsonld: [public/legacy]
+```
+
 ## ⚙️ Configuration
 
 The package ships an annotated `config/structured-data.yaml` with every key (`node_modules/@nera-static/plugin-structured-data/config/structured-data.yaml`); copy it into your site's `config/` folder and edit it there. Every key is optional; set `entity.name` when the entity's name differs from the site's `name`.
@@ -347,7 +356,7 @@ structured_data:
 structured_data: false
 ```
 
-The page node's `@id` is always `<page URL>#page`; setting `@id` is ignored with a warning, so a page can never take over the entity's id. A node without `@type`, or a `structured_data` that is neither a mapping nor `false`, prints a warning naming the page and is ignored: the page gets its normal structured data. Dates inside the mapping are written like the article dates above.
+The page node's `@id` is always `<page URL>#page`; setting `@id` is ignored with a warning, so a page can never take over the entity's id. A node without `@type`, or a `structured_data` that is neither a mapping nor `false`, prints a warning naming the page and is ignored: the page gets its normal structured data. Dates inside the mapping are written like the article dates above. The plugin always writes valid JSON with an `@context`; a JSON-LD block you write by hand into a layout has no such guarantee, and `nera check` finds a broken one, see [Checking the output](#checking-the-output).
 
 ## 📚 Examples
 
@@ -401,8 +410,6 @@ entity:
 ```
 
 A site deployed under `base_path: /docs/` writes every URL and id under `https://example.com/docs/`, the same URLs `@nera-static/plugin-canonical-links` writes.
-
-Test the output of a built page with the [Schema Markup Validator](https://validator.schema.org) and Google's [Rich Results Test](https://search.google.com/test/rich-results).
 
 ## 🧩 Compatibility
 

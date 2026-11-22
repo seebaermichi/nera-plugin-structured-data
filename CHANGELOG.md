@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-11-22
+
+### Fixed
+
+-   README: a "Checking the output" section names the `seo-jsonld` rule of `@nera-static/validate` 1.8.0, which `nera check` and `nera build --check` run: it warns on an empty `application/ld+json` block, invalid JSON or a missing `@context`, but checks no schema.org vocabulary, so the Schema Markup Validator and Rich Results Test links moved there. The escape hatch section points to it.
+
 ## [1.1.1] - 2026-11-22
 
 ### Fixed
