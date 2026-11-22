@@ -165,7 +165,21 @@ The package ships an annotated `config/structured-data.yaml` with every key (`no
 - `address` as a mapping takes schema.org's property names: `streetAddress`, `postalCode`, `addressLocality`, `addressRegion`, `addressCountry`.
 - `opening_hours` uses schema.org's `openingHours` notation: days `Mo Tu We Th Fr Sa Su`, as a range (`Mo-Fr`) or a list (`Mo,We,Fr`), then one or more time ranges (`09:00-12:00,13:00-17:00`). `24:00` as a closing time means midnight. An entry that does not parse is left out with a warning.
 - For a `LocalBusiness` (or a subtype), Google's Rich Results Test recommends an `image` and a `priceRange` (`€€`, or a range such as `50–100 €`); without them it reports "missing field" warnings, which do not block the rich result. Set `image` above and `priceRange` under `properties`.
-- `properties` is for anything the keys above do not model, such as `founder`, `knowsAbout` or `priceRange`. It cannot set a key the table already covers (`@id`, `@type`, `name`, `url`, `logo`, `image`, `description`, `email`, `telephone`, `address`, `sameAs`, `areaServed`, `openingHoursSpecification`); such a key is ignored with a warning.
+- To list the products or services a business maintains, use `brand` with `Brand` nodes under `properties` (schema.org: "the brand(s) maintained by an organization or business person"), not `owns` with `Product` nodes. Google's Rich Results Test checks every `Product` as a product snippet, which needs `offers`, `review` or `aggregateRating`, and reports each one without them as invalid. `Brand` does not trigger those checks; it does not earn a rich result of its own either.
+
+    ```yaml
+    entity:
+        properties:
+            brand:
+                - '@type': Brand
+                  name: Nera
+                  url: https://nera.js.org
+                - '@type': Brand
+                  name: Example App
+                  url: https://example.com/app
+    ```
+
+- `properties` is for anything the keys above do not model, such as `founder`, `knowsAbout`, `brand` or `priceRange`. It cannot set a key the table already covers (`@id`, `@type`, `name`, `url`, `logo`, `image`, `description`, `email`, `telephone`, `address`, `sameAs`, `areaServed`, `openingHoursSpecification`); such a key is ignored with a warning.
 
 ### `website`: the `WebSite` node
 
@@ -337,7 +351,7 @@ The page node's `@id` is always `<page URL>#page`; setting `@id` is ignored with
 
 ## 📚 Examples
 
-A freelancer's business with a founder, an address, opening hours and profiles, on a German and English site:
+A freelancer's business with a founder, a brand, an address, opening hours and profiles, on a German and English site:
 
 ```yaml
 entity:
@@ -367,6 +381,10 @@ entity:
         knowsAbout:
             - Web development
             - Static sites
+        brand:
+            - '@type': Brand
+              name: Nera
+              url: https://nera.js.org
 
 articles:
     key: is_blog_{lang}

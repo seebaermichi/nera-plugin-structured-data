@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/plugin-structured-data",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "A plugin for Nera static site generator to emit schema.org JSON-LD structured data (site entity, WebSite, BlogPosting) in the head of every page.",
     "main": "index.js",
     "scripts": {
