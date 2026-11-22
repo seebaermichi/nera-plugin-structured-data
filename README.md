@@ -113,7 +113,7 @@ For a blog post at `https://example.com/blog/hello.html` (the whitespace differs
     "@id": "https://example.com/blog/hello.html#page",
     "@type": "BlogPosting",
     "author": { "@id": "https://example.com/#entity" },
-    "datePublished": "2026-10-01",
+    "datePublished": "2026-10-01T00:00:00Z",
     "headline": "Hello",
     "inLanguage": "en",
     "mainEntityOfPage": "https://example.com/blog/hello.html",
@@ -164,6 +164,7 @@ The package ships an annotated `config/structured-data.yaml` with every key (`no
 - URLs: an absolute URL (`https://…`, `mailto:…`) is kept as it is; a path (`/img/logo.png`) is made absolute against the origin and `base_path`.
 - `address` as a mapping takes schema.org's property names: `streetAddress`, `postalCode`, `addressLocality`, `addressRegion`, `addressCountry`.
 - `opening_hours` uses schema.org's `openingHours` notation: days `Mo Tu We Th Fr Sa Su`, as a range (`Mo-Fr`) or a list (`Mo,We,Fr`), then one or more time ranges (`09:00-12:00,13:00-17:00`). `24:00` as a closing time means midnight. An entry that does not parse is left out with a warning.
+- For a `LocalBusiness` (or a subtype), Google's Rich Results Test recommends an `image` and a `priceRange` (`€€`, or a range such as `50–100 €`); without them it reports "missing field" warnings, which do not block the rich result. Set `image` above and `priceRange` under `properties`.
 - `properties` is for anything the keys above do not model, such as `founder`, `knowsAbout` or `priceRange`. It cannot set a key the table already covers (`@id`, `@type`, `name`, `url`, `logo`, `image`, `description`, `email`, `telephone`, `address`, `sameAs`, `areaServed`, `openingHoursSpecification`); such a key is ignored with a warning.
 
 ### `website`: the `WebSite` node
@@ -258,7 +259,7 @@ image: /img/hello.jpg
 
 Dates:
 
-- A date without a time (`2026-10-01`) is written as `2026-10-01`, one with a time as a full ISO 8601 timestamp. A quoted ISO 8601 string is written as it is, and a time without an offset is never shifted into the build machine's time zone.
+- A date without a time (`2026-10-01`) is written as midnight UTC, `2026-10-01T00:00:00Z`, because Google's Rich Results Test flags a date-only `datePublished` as an invalid date/time without a time zone. A date with a time is written as a full ISO 8601 timestamp. A quoted ISO 8601 string is written as it is, and a time without an offset is never shifted into the build machine's time zone; give it an offset (`2026-10-08T09:30:00+02:00`), or Google warns about the missing time zone.
 - The first of the keys that is present decides. If its value is not a date, the field is left out and the build warns, naming the page.
 - A post without any of the update keys gets its `datePublished` as `dateModified`, the honest value for a post never edited. An update key whose value is not a date leaves `dateModified` out.
 - **A post with none of `date`, `datePublished` or `createdAt` gets the file's creation date**, because Nera fills `createdAt` from it when the frontmatter has none, and on CI every file is created at the time of the build. Give every post a `date:`.

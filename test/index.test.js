@@ -52,7 +52,7 @@ describe('getMetaData', () => {
         const postGraph = JSON.parse(post.meta.structuredData)['@graph']
         expect(postGraph[2]).toMatchObject({
             '@type': 'BlogPosting',
-            datePublished: '2026-10-01',
+            datePublished: '2026-10-01T00:00:00Z',
             mainEntityOfPage: 'https://example.com/blog/a.html',
         })
 

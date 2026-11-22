@@ -9,7 +9,7 @@
 
 import { createBreadcrumbs } from './breadcrumbs.js'
 import { resolveConfig } from './config.js'
-import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate, presentKey } from './dates.js'
+import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate, presentKey, withTime } from './dates.js'
 import { eventNode } from './event.js'
 import { OVERRIDE_KEY, applyOverride } from './override.js'
 import { absoluteUrl, pageUrl } from './urls.js'
@@ -188,11 +188,11 @@ function articleNode(meta, { type, site, lang, onWarning }) {
     const url = pageUrl(site, meta.href)
     const invalidDate = (key, value) =>
         onWarning(`${meta.href}: ignoring unparseable ${key} ${JSON.stringify(value)}`)
-    const datePublished = pickDate(meta, PUBLISHED_KEYS, invalidDate)
+    const datePublished = withTime(pickDate(meta, PUBLISHED_KEYS, invalidDate))
     // D6: an unedited post's honest dateModified is its datePublished. Only
     // when no update key is set: an unparseable one stays left out.
     const dateModified = presentKey(meta, MODIFIED_KEYS)
-        ? pickDate(meta, MODIFIED_KEYS, invalidDate)
+        ? withTime(pickDate(meta, MODIFIED_KEYS, invalidDate))
         : datePublished
     return {
         '@id': pageNodeId(url),

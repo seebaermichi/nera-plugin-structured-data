@@ -196,8 +196,8 @@ describe('a bilingual site with config/structured-data.yaml', () => {
             '@id': 'https://example.com/blog/first.html#page',
             '@type': 'BlogPosting',
             author: { '@id': 'https://example.com/#entity' },
-            dateModified: '2026-10-01',
-            datePublished: '2026-10-01',
+            dateModified: '2026-10-01T00:00:00Z',
+            datePublished: '2026-10-01T00:00:00Z',
             description: 'The first one',
             headline: 'First post',
             inLanguage: 'en',
@@ -220,7 +220,7 @@ describe('a bilingual site with config/structured-data.yaml', () => {
         expect(byType(graph, 'WebSite').inLanguage).toBe('de')
         expect(byType(graph, 'BlogPosting')).toMatchObject({
             inLanguage: 'de',
-            datePublished: '2026-10-02',
+            datePublished: '2026-10-02T00:00:00Z',
             image: 'https://example.com/img/erster.png',
             mainEntityOfPage: canonical(pages['de/blog/erster.html']),
         })

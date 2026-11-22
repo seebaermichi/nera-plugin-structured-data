@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MODIFIED_KEYS, PUBLISHED_KEYS, formatDate, pickDate } from '../src/dates.js'
+import { MODIFIED_KEYS, PUBLISHED_KEYS, formatDate, pickDate, withTime } from '../src/dates.js'
 
 describe('formatDate', () => {
     it('writes a Date at UTC midnight as YYYY-MM-DD', () => {
@@ -53,5 +53,20 @@ describe('pickDate', () => {
         const onInvalid = vi.fn()
         expect(pickDate({ date: 'soon', createdAt: '2026-01-01' }, PUBLISHED_KEYS, onInvalid)).toBeUndefined()
         expect(onInvalid).toHaveBeenCalledExactlyOnceWith('date', 'soon')
+    })
+})
+
+describe('withTime', () => {
+    // Google's Rich Results Test flags a date-only datePublished as an
+    // invalid date/time value without a time zone (field test, 1.0.0).
+    it('gives a plain day a midnight UTC time', () => {
+        expect(withTime('2026-11-21')).toBe('2026-11-21T00:00:00Z')
+        expect(withTime(formatDate(new Date('2026-11-21')))).toBe('2026-11-21T00:00:00Z')
+    })
+
+    it('leaves a date-time and a missing date unchanged', () => {
+        expect(withTime('2026-11-21T09:30:00+01:00')).toBe('2026-11-21T09:30:00+01:00')
+        expect(withTime('2026-09-01T10:20:30.000Z')).toBe('2026-09-01T10:20:30.000Z')
+        expect(withTime(undefined)).toBeUndefined()
     })
 })

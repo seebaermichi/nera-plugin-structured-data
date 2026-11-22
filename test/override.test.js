@@ -76,7 +76,7 @@ describe('the structured_data escape hatch', () => {
             '@type': 'BlogPosting',
             headline: 'Better',
             keywords: ['a', 'b'],
-            datePublished: '2026-10-01',
+            datePublished: '2026-10-01T00:00:00Z',
             author: { '@id': ENTITY_ID },
         })
     })

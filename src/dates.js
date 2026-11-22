@@ -61,6 +61,21 @@ export function formatDate(value) {
     return undefined
 }
 
+/**
+ * An article date with a time and a time zone, which Google's Article
+ * docs ask for ("Invalid date/time value", "Missing time zone" otherwise).
+ * A plain day (`2026-10-01`, what YAML makes of an unquoted date: UTC
+ * midnight) becomes `2026-10-01T00:00:00Z`; everything else is unchanged,
+ * so an authored time without an offset is kept as written.
+ *
+ * @param {string | undefined} formatted the result of `formatDate`
+ * @returns {string | undefined}
+ */
+export const withTime = (formatted) =>
+    typeof formatted === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(formatted)
+        ? `${formatted}T00:00:00Z`
+        : formatted
+
 const isPresent = (value) =>
     value !== undefined && value !== null && !(typeof value === 'string' && value.trim() === '')
 

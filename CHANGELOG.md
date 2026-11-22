@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-22
+
+### Fixed
+
+-   `datePublished` and `dateModified` carry a time and a time zone: a date without a time (`2026-10-01`) is written as `2026-10-01T00:00:00Z` instead of `2026-10-01`. Google's Rich Results Test flagged the date-only form as an invalid date/time value with a missing time zone. `Event` dates are unchanged.
+-   README: a time without an offset needs one to satisfy Google, and a `LocalBusiness` should set `image` and `priceRange` (via `properties`) to avoid Google's "missing field" warnings.
+
 ## [1.0.0] - 2026-11-21
 
 ### Added

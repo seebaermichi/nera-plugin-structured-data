@@ -263,7 +263,7 @@ describe('the article node', () => {
             '@type': 'BlogPosting',
             author: { '@id': 'https://example.com/sub/#entity' },
             dateModified: '2026-10-05T09:00:00Z',
-            datePublished: '2026-10-01',
+            datePublished: '2026-10-01T00:00:00Z',
             description: 'A first post',
             headline: 'Hello',
             image: 'https://example.com/sub/img/hero-og.jpg',
@@ -305,19 +305,19 @@ describe('the article node', () => {
     it('falls back to datePublished for dateModified when no update key is set', () => {
         const unedited = { ...post, updatedAt: undefined }
         expect(node(emit(minimal, unedited), 'BlogPosting')).toMatchObject({
-            datePublished: '2026-10-01',
-            dateModified: '2026-10-01',
+            datePublished: '2026-10-01T00:00:00Z',
+            dateModified: '2026-10-01T00:00:00Z',
         })
         const fromCreatedAt = { ...unedited, date: undefined, createdAt: new Date('2026-09-01T10:20:30Z') }
         expect(node(emit(minimal, fromCreatedAt), 'BlogPosting').dateModified).toBe('2026-09-01T10:20:30.000Z')
         expect(node(emit(minimal, { ...unedited, lastmod: '2026-10-09' }), 'BlogPosting').dateModified)
-            .toBe('2026-10-09')
+            .toBe('2026-10-09T00:00:00Z')
     })
 
     it('leaves dateModified out when the update key does not parse, or nothing gives a date', () => {
         const onWarning = vi.fn()
         const article = node(emit(minimal, { ...post, updatedAt: 'later' }, { onWarning }), 'BlogPosting')
-        expect(article.datePublished).toBe('2026-10-01')
+        expect(article.datePublished).toBe('2026-10-01T00:00:00Z')
         expect(article).not.toHaveProperty('dateModified')
         expect(onWarning).toHaveBeenCalledExactlyOnceWith('/blog/hello.html: ignoring unparseable updatedAt "later"')
         const undated = { ...post, date: 'soon', updatedAt: undefined }
