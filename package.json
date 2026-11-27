@@ -6,7 +6,8 @@
     "scripts": {
         "publish-template": "node ./bin/publish-template.js",
         "lint": "eslint .",
-        "test": "vitest"
+        "test": "vitest",
+        "prepare": "husky"
     },
     "type": "module",
     "exports": {
@@ -56,6 +57,7 @@
         "@nera-static/core": "^4.18.3",
         "@nera-static/plugin-canonical-links": "^2.2.4",
         "eslint": "^10.15.0",
+        "husky": "^9.1.7",
         "pug": "^3.0.4",
         "vitest": "^5.1.1"
     }
