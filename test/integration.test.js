@@ -224,6 +224,32 @@ describe('a bilingual site with config/structured-data.yaml', () => {
     }, 60_000)
 })
 
+describe('a site with a non-ASCII href and a padded origin', () => {
+    let pages
+
+    beforeAll(async () => {
+        const root = makeStructuredSite({
+            'config/app.yaml': 'name: Demo\nlang: en\norigin: \' https://example.com/ \'\n',
+            'pages/blog/über uns.md': markdown('title: Über uns\nlayout: layout.pug\nis_blog_en: true\ndate: 2026-10-04'),
+        })
+        expect(await build(root)).toEqual([])
+        pages = readPages(root)
+    }, 60_000)
+
+    // The sitemap's <loc> (joinUrl), not canonical-links 2.2.4, which still
+    // joins the href unencoded: D4 of the plan, its own issue.
+    it('percent-encodes the page URL like the sitemap, from the trimmed origin', () => {
+        const encoded = 'https://example.com/blog/%C3%BCber%20uns.html'
+        const graph = graphOf(pages['blog/über uns.html'])
+        expect(byType(graph, 'BlogPosting')).toMatchObject({
+            '@id': `${encoded}#page`,
+            url: encoded,
+            mainEntityOfPage: encoded,
+        })
+        expect(byType(graph, 'WebSite')['@id']).toBe('https://example.com/#website')
+    })
+})
+
 describe('a site deployed under base_path', () => {
     let pages
 

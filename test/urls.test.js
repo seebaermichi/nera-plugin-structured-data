@@ -1,79 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { tempDir, writeFiles } from '@nera-static/test-utils'
-import { absoluteUrl, pageUrl, resolveOrigin, siteUrl, trimOrigin } from '../src/urls.js'
+import { joinUrl, resolveOrigin, siteUrl } from '@nera-static/plugin-utils/urls'
+import { absoluteUrl, pageUrl } from '../src/urls.js'
 
-// plugin-canonical-links 2.2.x, verbatim: getOrigin + getBaseUrl + getCanonical.
-function canonicalHref(app, canonicalConfig, href) {
-    const raw = app?.origin || canonicalConfig.app_origin
-    const origin = typeof raw === 'string' ? raw.replace(/\/+$/, '') : raw
-    const basePath = app?.basePath
-    const baseUrl = typeof basePath === 'string' ? `${origin}${basePath.replace(/\/+$/, '')}` : origin
-    return `${baseUrl}${href}`
-}
-
-describe('trimOrigin', () => {
-    it('strips trailing slashes', () => {
-        expect(trimOrigin('https://example.com/')).toBe('https://example.com')
-        expect(trimOrigin('https://example.com///')).toBe('https://example.com')
-        expect(trimOrigin('https://example.com')).toBe('https://example.com')
-    })
-
-    it('gives an empty string for anything but a string', () => {
-        expect(trimOrigin(undefined)).toBe('')
-        expect(trimOrigin(42)).toBe('')
-    })
-})
-
-describe('resolveOrigin', () => {
-    it('prefers app.origin', () => {
-        const cwd = writeFiles(tempDir(), { 'config/canonical-links.yaml': 'app_origin: https://other.example\n' })
-        expect(resolveOrigin({ cwd, app: { origin: 'https://example.com/' } })).toBe('https://example.com')
-    })
-
-    it('falls back to app_origin in config/canonical-links.yaml', () => {
-        const cwd = writeFiles(tempDir(), { 'config/canonical-links.yaml': 'app_origin: https://canonical.example/\n' })
-        expect(resolveOrigin({ cwd, app: {} })).toBe('https://canonical.example')
-    })
-
-    it('honours app.folders.config', () => {
-        const cwd = writeFiles(tempDir(), { 'conf/canonical-links.yaml': 'app_origin: https://conf.example\n' })
-        expect(resolveOrigin({ cwd, app: { folders: { config: 'conf' } } })).toBe('https://conf.example')
-    })
-
-    it('gives an empty string without any origin', () => {
-        expect(resolveOrigin({ cwd: tempDir(), app: {} })).toBe('')
-        expect(resolveOrigin({ cwd: writeFiles(tempDir(), { 'config/canonical-links.yaml': '- a list\n' }), app: {} })).toBe('')
-    })
-})
-
-describe('siteUrl and pageUrl', () => {
-    it('joins origin, basePath and href', () => {
-        expect(siteUrl('https://example.com', '')).toBe('https://example.com')
-        expect(siteUrl('https://example.com', '/sub')).toBe('https://example.com/sub')
-        expect(siteUrl('https://example.com', '/sub/')).toBe('https://example.com/sub')
-        expect(siteUrl('https://example.com', undefined)).toBe('https://example.com')
+describe('pageUrl', () => {
+    it('joins siteUrl and the href verbatim for an ASCII href', () => {
+        expect(pageUrl('https://example.com', '/index.html')).toBe('https://example.com/index.html')
         expect(pageUrl('https://example.com/sub', '/blog/post.html')).toBe('https://example.com/sub/blog/post.html')
     })
 
-    const cases = [
-        ['origin with a trailing slash', { origin: 'https://example.com/' }, {}],
-        ['no basePath key', { origin: 'https://example.com' }, {}],
-        ['basePath empty', { origin: 'https://example.com', basePath: '' }, {}],
-        ['basePath /sub', { origin: 'https://example.com/', basePath: '/sub' }, {}],
-        ['app_origin from canonical-links', { basePath: '' }, { app_origin: 'https://canonical.example/' }],
-        ['app_origin with basePath', { basePath: '/sub' }, { app_origin: 'https://canonical.example' }],
-    ]
-    const hrefs = ['/index.html', '/blog/post.html', '/de/blog/beitrag.html']
+    it('percent-encodes a non-ASCII or spaced href', () => {
+        expect(pageUrl('https://example.com', '/über uns.html')).toBe('https://example.com/%C3%BCber%20uns.html')
+    })
 
-    it.each(cases)('matches canonical-links exactly: %s', (_, app, canonicalConfig) => {
-        const files = canonicalConfig.app_origin
-            ? { 'config/canonical-links.yaml': `app_origin: ${canonicalConfig.app_origin}\n` }
-            : {}
-        const cwd = writeFiles(tempDir(), files)
-        const site_ = siteUrl(resolveOrigin({ cwd, app }), app.basePath)
+    it('does not encode an already-encoded href twice', () => {
+        expect(pageUrl('https://example.com', '/%C3%BCber%20uns.html')).toBe('https://example.com/%C3%BCber%20uns.html')
+    })
+
+    // The chain index.js runs: resolveOrigin → siteUrl → pageUrl.
+    const cases = [
+        ['no base_path', { origin: 'https://example.com' }],
+        ['base_path /sub', { origin: 'https://example.com', basePath: '/sub' }],
+        ['an origin with whitespace and a trailing slash', { origin: ' https://example.com/ ', basePath: '/sub' }],
+    ]
+    const hrefs = ['/index.html', '/blog/post.html', '/de/blog/über uns.html']
+
+    it.each(cases)('equals the sitemap\'s joinUrl: %s', (_, app) => {
+        const origin = resolveOrigin({ app })
+        const site = siteUrl(origin, app.basePath)
         for (const href of hrefs) {
-            expect(pageUrl(site_, href)).toBe(canonicalHref(app, canonicalConfig, href))
+            expect(pageUrl(site, href)).toBe(joinUrl(origin, app.basePath, href))
         }
+    })
+
+    it('builds on a trimmed origin', () => {
+        const site = siteUrl(resolveOrigin({ app: { origin: ' https://example.com/ ' } }), '')
+        expect(pageUrl(site, '/über uns.html')).toBe('https://example.com/%C3%BCber%20uns.html')
     })
 })
 
@@ -84,6 +45,11 @@ describe('absoluteUrl', () => {
         expect(absoluteUrl('/img/logo.png', base)).toBe('https://example.com/sub/img/logo.png')
         expect(absoluteUrl('img/logo.png', base)).toBe('https://example.com/sub/img/logo.png')
         expect(absoluteUrl('/', base)).toBe('https://example.com/sub/')
+    })
+
+    it('percent-encodes a relative path once, like a page URL', () => {
+        expect(absoluteUrl('/img/größe 1.png', base)).toBe('https://example.com/sub/img/gr%C3%B6%C3%9Fe%201.png')
+        expect(absoluteUrl('img/gr%C3%B6%C3%9Fe%201.png', base)).toBe('https://example.com/sub/img/gr%C3%B6%C3%9Fe%201.png')
     })
 
     it('passes an already absolute URL through untouched', () => {

@@ -10,10 +10,10 @@
  * core drops any other return shape with only a warning.
  */
 import { createLogger } from '@nera-static/plugin-utils/log'
+import { resolveOrigin, siteUrl } from '@nera-static/plugin-utils/urls'
 import { NO_ENTITY_HINT, NO_ORIGIN_HINT, appName, loadConfig } from './src/config.js'
 import { createGraphBuilder } from './src/graph.js'
 import { serialize } from './src/serialize.js'
-import { resolveOrigin, siteUrl } from './src/urls.js'
 
 const log = createLogger('plugin-structured-data')
 
