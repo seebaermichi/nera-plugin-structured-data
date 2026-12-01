@@ -7,6 +7,9 @@
 // within the one `@graph`. Empty fields may be left undefined here;
 // `serialize` drops them and sorts the keys.
 
+import { pageLang } from '@nera-static/plugin-utils/lang'
+import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
+
 import { createBreadcrumbs } from './breadcrumbs.js'
 import { resolveConfig } from './config.js'
 import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate, presentKey, withTime } from './dates.js'
@@ -46,11 +49,6 @@ export const websiteId = (site) => `${site}/#website`
 export const pageNodeId = (page) => `${page}#page`
 
 const ref = (id) => ({ '@id': id })
-
-const isPlainObject = (value) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value)
-
-const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : undefined)
 
 // `HH:MM` → `HH:MM:SS`, the format Google documents for `opens`/`closes`.
 // `24:00` is accepted as a closing time and written as `23:59:00`, Google's
@@ -200,8 +198,8 @@ function articleNode(meta, { type, site, lang, onWarning }) {
     return {
         '@id': pageNodeId(url),
         '@type': type,
-        headline: text(meta.title),
-        description: text(meta.description) || text(meta.sub_title),
+        headline: isText(meta.title) ? meta.title : undefined,
+        description: [meta.description, meta.sub_title].find(isText),
         datePublished,
         dateModified,
         image: articleImage(meta, site),
@@ -237,8 +235,9 @@ export function createGraphBuilder({ config, site, app = {}, pagesData = [], onW
     return (meta) => {
         // `structured_data: false`: no block at all, and no date warnings for a page that emits none.
         if (meta[OVERRIDE_KEY] === false) return undefined
-        // The page's own language, else the site's; core infers none.
-        const lang = text(meta.lang) || text(app.lang)
+        // The page's own language, else the site's, trimmed; core infers
+        // none, so neither does the plugin (null: no `inLanguage`).
+        const lang = pageLang(meta, app, null)
         const { entity, website, articles, events } = resolveConfig(config, { lang, app })
         const page = applyOverride({
             override: meta[OVERRIDE_KEY],

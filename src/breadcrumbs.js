@@ -7,13 +7,14 @@
 // Google (BreadcrumbList docs, checked 2026-11-21) needs at least two
 // `ListItem`s, each with `position`, `name` and `item`.
 
+import { pageLang } from '@nera-static/plugin-utils/lang'
+import { isText } from '@nera-static/plugin-utils/values'
+
 import { pageUrl } from './urls.js'
 
 export const breadcrumbsId = (page) => `${page}#breadcrumbs`
 
 const INDEX = 'index.html'
-
-const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : undefined)
 
 /**
  * The index-page hrefs of every directory above and including the one
@@ -36,7 +37,7 @@ export function ancestorIndexes(href) {
  * up by `meta.href` once, not per page.
  *
  * @param {{ pagesData?: Array<{ meta?: object }>, site: string, app?: object }} options
- * @returns {(meta: object, lang?: string) => object | undefined} the page's
+ * @returns {(meta: object, lang: string | null) => object | undefined} the page's
  *     BreadcrumbList node, or undefined when its trail would have fewer than
  *     two items or the page has no title
  */
@@ -48,17 +49,14 @@ export function createBreadcrumbs({ pagesData = [], site, app = {} }) {
             indexes.set(meta.href, meta)
         }
     }
-    const langOf = (meta) => text(meta.lang) || text(app.lang)
-
     return (meta, lang) => {
-        const name = text(meta.title)
-        if (!name || typeof meta.href !== 'string') return undefined
+        if (!isText(meta.title) || typeof meta.href !== 'string') return undefined
         const trail = ancestorIndexes(meta.href)
             .filter((href) => href !== meta.href)
             .map((href) => indexes.get(href))
-            .filter((ancestor) => ancestor && text(ancestor.title) && langOf(ancestor) === lang)
+            .filter((ancestor) => ancestor && isText(ancestor.title) && pageLang(ancestor, app, null) === lang)
             .map((ancestor) => ({ name: ancestor.title, href: ancestor.href }))
-        trail.push({ name, href: meta.href })
+        trail.push({ name: meta.title, href: meta.href })
         if (trail.length < 2) return undefined
         const url = pageUrl(site, meta.href)
         return {

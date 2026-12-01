@@ -1,3 +1,4 @@
+import { pageLang } from '@nera-static/plugin-utils/lang'
 import { describe, expect, it } from 'vitest'
 import { ancestorIndexes, breadcrumbsId, createBreadcrumbs } from '../src/breadcrumbs.js'
 import { normalizeConfig } from '../src/config.js'
@@ -23,7 +24,7 @@ const trailOf = (node) => node?.itemListElement.map(({ name, item }) => [name, i
 
 function crumbs(meta, { pagesData = PAGES, site = SITE, app = { lang: 'en' } } = {}) {
     const build = createBreadcrumbs({ pagesData, site, app })
-    return build(meta, meta.lang || app.lang)
+    return build(meta, pageLang(meta, app, null))
 }
 
 describe('ancestorIndexes', () => {
@@ -105,6 +106,21 @@ describe('createBreadcrumbs', () => {
         ])
     })
 
+    it('trims an ancestor\'s lang and treats a blank one as absent', () => {
+        const pagesData = [
+            pageData('/index.html', { title: 'Home', lang: '  ' }),
+            pageData('/de/index.html', { title: 'Start', lang: ' de ' }),
+        ]
+        expect(trailOf(crumbs({ href: '/de/x.html', title: 'X', lang: 'de' }, { pagesData }))).toEqual([
+            ['Start', 'https://example.com/de/index.html'],
+            ['X', 'https://example.com/de/x.html'],
+        ])
+        expect(trailOf(crumbs({ href: '/x/y.html', title: 'Y' }, { pagesData }))).toEqual([
+            ['Home', 'https://example.com/index.html'],
+            ['Y', 'https://example.com/x/y.html'],
+        ])
+    })
+
     it('puts base_path into every item exactly once', () => {
         const node = crumbs({ href: '/blog/hello.html', title: 'Hello', lang: 'en' }, { site: `${SITE}/sub` })
         for (const { item } of node.itemListElement) {
@@ -117,11 +133,11 @@ describe('createBreadcrumbs', () => {
 
 describe('the graph with breadcrumbs', () => {
     const minimal = { entity: { name: 'Example' } }
-    const emit = (raw, meta) => {
+    const emit = (raw, meta, app = { lang: 'en' }) => {
         const build = createGraphBuilder({
             config: normalizeConfig(raw),
             site: SITE,
-            app: { lang: 'en' },
+            app,
             pagesData: PAGES,
         })
         return JSON.parse(serialize(build(meta)))['@graph']
@@ -136,6 +152,18 @@ describe('the graph with breadcrumbs', () => {
         const graph = emit({ ...minimal, breadcrumbs: true }, meta)
         expect(graph.filter((node) => node['@type'] === 'BreadcrumbList')).toHaveLength(1)
         expect(graph.at(-1)['@id']).toBe('https://example.com/blog/hello.html#breadcrumbs')
+    })
+
+    it('takes a padded page lang trimmed, for inLanguage and the trail', () => {
+        const graph = emit({ ...minimal, breadcrumbs: true }, { ...PAGES[5].meta, lang: ' de ' })
+        expect(graph.find((node) => node['@type'] === 'WebSite').inLanguage).toBe('de')
+        expect(trailOf(graph.at(-1))[0]).toEqual(['Start', 'https://example.com/de/index.html'])
+    })
+
+    it('treats a blank page lang as absent', () => {
+        const website = (graph) => graph.find((node) => node['@type'] === 'WebSite')
+        expect(website(emit(minimal, { ...meta, lang: '  ' })).inLanguage).toBe('en')
+        expect(website(emit(minimal, { ...meta, lang: '  ' }, { lang: ' ' }))).not.toHaveProperty('inLanguage')
     })
 
     it('is dropped with structured_data: false', () => {

@@ -3,20 +3,14 @@
 // `<script type="application/ld+json">`, so it must never contain a
 // character that could end the script element or open a comment there.
 
+import { isPlainObject } from '@nera-static/plugin-utils/values'
+
 // `<`, `>` and `&` cover `</script>`, `<!--` and `-->`; U+2028/U+2029 are
 // escaped too, so the string also stays valid if a site ever reads it as
 // JavaScript. Each becomes its `\uXXXX` escape, which JSON decodes back.
 const UNSAFE = /[<>&\u2028\u2029]/g
 
 const escapeChar = (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
-
-// Only plain objects are recursed into and sorted; anything else (a string,
-// a number, a boolean) is a leaf JSON.stringify writes as is.
-const isPlainObject = (value) => {
-    if (value === null || typeof value !== 'object') return false
-    const proto = Object.getPrototypeOf(value)
-    return proto === Object.prototype || proto === null
-}
 
 const isEmpty = (value) =>
     value === undefined ||
@@ -32,8 +26,9 @@ const isEmpty = (value) =>
  * strings, non-finite numbers, and arrays or objects that are empty once their own empty
  * members are gone — with every object's keys in code-unit order, so the
  * same graph serialises to the same bytes however it was assembled.
- * `false` and `0` are values, not empty. Returns undefined when nothing is
- * left.
+ * `false` and `0` are values, not empty. Only plain objects are recursed
+ * into and sorted; anything else (a string, a number, a boolean) is a leaf
+ * JSON.stringify writes as is. Returns undefined when nothing is left.
  *
  * @param {unknown} value
  * @returns {unknown}

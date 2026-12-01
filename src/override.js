@@ -5,21 +5,18 @@
 // absent. Nothing here throws, and the merge always builds a new object, so
 // neither the frontmatter nor another page's node is ever mutated.
 
+import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
+
 import { formatDate } from './dates.js'
 
 /** The frontmatter key of the escape hatch, part of the public contract. */
 export const OVERRIDE_KEY = 'structured_data'
 
-const isPlainObject = (value) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
-
-const isType = (value) => typeof value === 'string' && value.trim() !== ''
-
 // A node needs a `@type`: a non-empty string, or a non-empty list of them.
 const hasType = (node) =>
     Array.isArray(node['@type'])
-        ? node['@type'].length > 0 && node['@type'].every(isType)
-        : isType(node['@type'])
+        ? node['@type'].length > 0 && node['@type'].every(isText)
+        : isText(node['@type'])
 
 function describe(value) {
     if (value === null) return 'an empty value'

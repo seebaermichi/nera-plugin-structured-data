@@ -6,6 +6,8 @@
 // Everything is built into new objects, so the node shares nothing with the
 // frontmatter or the entity.
 
+import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
+
 import { formatDate } from './dates.js'
 import { normalizeDates } from './override.js'
 import { absoluteUrl, pageUrl } from './urls.js'
@@ -14,11 +16,6 @@ import { absoluteUrl, pageUrl } from './urls.js'
 export const DEFAULT_EVENT_KEY = 'event'
 
 export const eventNodeId = (page) => `${page}#event`
-
-const isPlainObject = (value) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)
-
-const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : undefined)
 
 const show = (value) => (value instanceof Date ? 'a date' : JSON.stringify(value))
 
@@ -39,7 +36,7 @@ function readImage(image, site) {
 // e.g. `VirtualLocation`) with its keys copied and its address typed.
 function readLocation(location, warnAbout) {
     if (location === undefined) return undefined
-    if (text(location)) return { '@type': 'Place', name: location }
+    if (isText(location)) return { '@type': 'Place', name: location }
     if (isPlainObject(location)) {
         const place = { '@type': 'Place', ...normalizeDates(location) }
         if (place.address !== undefined) place.address = postalAddress(place.address)
@@ -67,7 +64,7 @@ function readLocation(location, warnAbout) {
  * @param {{
  *     key: string,
  *     site: string,
- *     lang?: string,
+ *     lang?: string | null,
  *     organizer: object,
  *     image?: string,
  *     onWarning?: (message: string) => void,
@@ -108,8 +105,8 @@ export function eventNode(meta, { key, site, lang, organizer, image, onWarning =
         url,
         ...normalizeDates(rest),
         '@id': eventNodeId(url),
-        name: text(event.name) || text(meta.title),
-        description: text(event.description) || text(meta.description),
+        name: [event.name, meta.title].find(isText),
+        description: [event.description, meta.description].find(isText),
         image: readImage(event.image, site) || image,
         startDate: start,
         endDate: end,
