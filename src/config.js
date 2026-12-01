@@ -210,14 +210,15 @@ export function articleKey(key, lang) {
 
 /**
  * The normalised config resolved for one page: every per-language value
- * picked for `lang` (`meta.lang || app.lang`), else for `app.lang`,
- * `entity.name` and `website.name` falling back to `app.name`, and the
- * article key filled in. The event key is used as written, with no
- * `{lang}`. Values that do not resolve are undefined; serialisation drops
- * them.
+ * picked for `lang`, else for `app.lang`, `entity.name` and `website.name`
+ * falling back to `app.name`, and the article key filled in. `lang` is the
+ * page language as `pageLang(meta, app, null)` gives it: `meta.lang`, else
+ * `app.lang`, trimmed, a blank value counting as absent, and `null` when
+ * neither is set. The event key is used as written, with no `{lang}`.
+ * Values that do not resolve are undefined; serialisation drops them.
  *
  * @param {ReturnType<typeof normalizeConfig>} config
- * @param {{ lang?: string, app?: object }} options
+ * @param {{ lang?: string | null, app?: object }} options
  */
 export function resolveConfig(config, { lang, app } = {}) {
     const text = (value) => inLanguage(value, lang, app)
