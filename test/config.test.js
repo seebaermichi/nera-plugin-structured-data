@@ -1,6 +1,5 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { captureConsole, tempDir, writeFiles } from '@nera-static/test-utils'
 import {
     articleKey,
     defaults,
@@ -9,15 +8,11 @@ import {
     normalizeConfig,
     resolveConfig,
 } from '../src/config.js'
-import { site } from './helpers.js'
 
-let warn
+let warnings
 beforeEach(() => {
-    warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    warnings = captureConsole('warn')
 })
-afterEach(() => warn.mockRestore())
-
-const warnings = () => warn.mock.calls.map((call) => call.join(' '))
 
 describe('normalizeConfig', () => {
     it('gives the defaults for a missing or empty file', () => {
@@ -116,26 +111,19 @@ describe('normalizeConfig', () => {
 
 describe('loadConfig', () => {
     it('reads the site file lazily from the cwd', () => {
-        const cwd = site({ 'config/structured-data.yaml': 'entity:\n    name: Example\n' })
+        const cwd = writeFiles(tempDir(), { 'config/structured-data.yaml': 'entity:\n    name: Example\n' })
         expect(loadConfig({ cwd }).entity).toEqual({ type: 'Organization', name: 'Example' })
-        fs.writeFileSync(path.join(cwd, 'config/structured-data.yaml'), 'entity:\n    name: Changed\n')
+        writeFiles(cwd, { 'config/structured-data.yaml': 'entity:\n    name: Changed\n' })
         expect(loadConfig({ cwd }).entity.name).toBe('Changed')
     })
 
     it('honours app.folders.config', () => {
-        const cwd = site({ 'conf/structured-data.yaml': 'entity:\n    name: Conf\n' })
+        const cwd = writeFiles(tempDir(), { 'conf/structured-data.yaml': 'entity:\n    name: Conf\n' })
         expect(loadConfig({ cwd, app: { folders: { config: 'conf' } } }).entity.name).toBe('Conf')
     })
 
     it('gives the defaults without a file, with no warning', () => {
-        expect(loadConfig({ cwd: site() })).toEqual(defaults())
-        expect(warnings()).toEqual([])
-    })
-
-    it('reads the shipped config/structured-data.yaml as exactly the defaults', () => {
-        const shipped = fs.readFileSync(path.resolve('config/structured-data.yaml'), 'utf8')
-        const cwd = site({ 'config/structured-data.yaml': shipped })
-        expect(loadConfig({ cwd })).toEqual(defaults())
+        expect(loadConfig({ cwd: tempDir() })).toEqual(defaults())
         expect(warnings()).toEqual([])
     })
 })

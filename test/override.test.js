@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { captureConsole, useSiteCwd } from '@nera-static/test-utils'
 import * as plugin from '../index.js'
 import { normalizeConfig } from '../src/config.js'
 import { createGraphBuilder } from '../src/graph.js'
 import { OVERRIDE_KEY, applyOverride } from '../src/override.js'
 import { serialize } from '../src/serialize.js'
-import { site } from './helpers.js'
 
 const SITE = 'https://example.com'
 const ENTITY_ID = `${SITE}/#entity`
@@ -216,13 +216,14 @@ describe('the structured_data escape hatch', () => {
 })
 
 describe('getMetaData with structured_data', () => {
-    afterEach(() => vi.restoreAllMocks())
+    let warnings
+
+    beforeEach(() => {
+        warnings = captureConsole('warn')
+        useSiteCwd({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' })
+    })
 
     it('sets no meta.structuredData on a page with structured_data: false', () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-        vi.spyOn(process, 'cwd').mockReturnValue(
-            site({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' }),
-        )
         const off = { content: 'x', meta: { ...page, [OVERRIDE_KEY]: false } }
         const on = { content: 'y', meta: { ...page, href: '/b.html' } }
         const [first, second] = plugin.getMetaData({
@@ -232,20 +233,16 @@ describe('getMetaData with structured_data', () => {
         expect(first).toBe(off)
         expect(first.meta).not.toHaveProperty('structuredData')
         expect(second.meta.structuredData).toBeTypeOf('string')
-        expect(warn).not.toHaveBeenCalled()
+        expect(warnings()).toEqual([])
     })
 
     it('prints the malformed-input warning with the plugin prefix and still builds the page', () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-        vi.spyOn(process, 'cwd').mockReturnValue(
-            site({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' }),
-        )
         const [result] = plugin.getMetaData({
             app: { lang: 'en', origin: SITE },
             pagesData: [{ content: 'x', meta: { ...page, [OVERRIDE_KEY]: 'Event' } }],
         })
         expect(JSON.parse(result.meta.structuredData)['@graph']).toHaveLength(2)
-        expect(warn).toHaveBeenCalledTimes(1)
-        expect(warn.mock.calls[0][0]).toMatch(/^⚠️ plugin-structured-data: \/about\.html: ignoring structured_data/)
+        expect(warnings()).toHaveLength(1)
+        expect(warnings()[0]).toMatch(/^⚠️ plugin-structured-data: \/about\.html: ignoring structured_data/)
     })
 })

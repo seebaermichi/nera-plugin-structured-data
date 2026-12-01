@@ -1,10 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import run from '@nera-static/core'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { buildSite, jsonLd, makeSite, pages as builtPages } from '@nera-static/test-utils'
 import { NO_ENTITY_HINT } from '../index.js'
-import { site } from './helpers.js'
 
 // End to end through core's real pipeline: a throwaway bilingual site in a
 // temp dir loads this repo's index.js and @nera-static/plugin-canonical-links
@@ -13,11 +11,10 @@ import { site } from './helpers.js'
 // beautifier and its base_path rewrite. The JSON-LD is then parsed back out
 // of public/**/*.html.
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const repo = path.resolve(import.meta.dirname, '..')
 const canonicalLinks = path.join(repo, 'node_modules/@nera-static/plugin-canonical-links')
 
-const reexport = (file) => `export * from '${pathToFileURL(file).href}'\n`
-const page = (frontmatter, body = 'Text.') => `---\n${frontmatter}\n---\n${body}\n`
+const markdown = (frontmatter, body = 'Text.') => `---\n${frontmatter}\n---\n${body}\n`
 
 const LAYOUT = [
     'doctype html',
@@ -46,35 +43,43 @@ const CONFIG = [
     '',
 ].join('\n')
 
-// The site's files, `files` adding or overriding them (`null` removes one).
-// The views go where `npm run publish-template` would put them.
-function makeSite(files = {}) {
-    const all = {
-        'package.json': JSON.stringify({ name: 'demo', private: true, type: 'module' }),
-        'config/app.yaml': 'name: Demo\nlang: en\norigin: https://example.com/\n',
-        'config/canonical-links.yaml': 'available_languages:\n    - en\n    - de\npage_identifier: slug\n',
-        'config/structured-data.yaml': CONFIG,
-        'views/layout.pug': LAYOUT,
-        'plugins/structured-data/index.js': reexport(path.join(repo, 'index.js')),
-        'plugins/canonical-links/index.js': reexport(path.join(canonicalLinks, 'index.js')),
-        'pages/index.md': page('title: Home\nlayout: layout.pug\nlang: en\nslug: home'),
-        'pages/blog/first.md': page(
-            'title: First post\nlayout: layout.pug\nslug: first\nis_blog_en: true\n' +
-                'date: 2026-10-01\ndescription: The first one',
-        ),
-        'pages/blog/tricky.md': page(
-            'title: "A </script><!-- & B"\nlayout: layout.pug\nis_blog_en: true\ndate: 2026-10-03',
-        ),
-        'pages/private.md': page('title: Private\nlayout: layout.pug\nstructured_data: false'),
-        'pages/fragment.md': page('title: No layout, never rendered'),
-        'pages/de/index.md': page('title: Start\nlayout: layout.pug\nlang: de\nslug: home'),
-        'pages/de/blog/erster.md': page(
-            'title: Erster Beitrag\nlayout: layout.pug\nlang: de\nslug: first\nis_blog_de: true\n' +
-                'date: 2026-10-02\nimage: /img/erster.png',
-        ),
-        ...files,
-    }
-    const root = site(Object.fromEntries(Object.entries(all).filter(([, content]) => content !== null)))
+/**
+ * The bilingual test site on top of `makeSite`'s package.json, app.yaml
+ * (`name: Demo`, `lang: en`, origin https://example.com/) and layout, with
+ * this plugin and canonical-links as local plugins and both views where
+ * `npm run publish-template` would put them.
+ *
+ * @param {Record<string, string | null>} [files] relative path -> content, `null` removes one
+ * @returns {string} the site root
+ */
+function makeStructuredSite(files = {}) {
+    const root = makeSite({
+        plugins: {
+            'structured-data': path.join(repo, 'index.js'),
+            'canonical-links': path.join(canonicalLinks, 'index.js'),
+        },
+        files: {
+            'config/canonical-links.yaml': 'available_languages:\n    - en\n    - de\npage_identifier: slug\n',
+            'config/structured-data.yaml': CONFIG,
+            'views/layout.pug': LAYOUT,
+            'pages/index.md': markdown('title: Home\nlayout: layout.pug\nlang: en\nslug: home'),
+            'pages/blog/first.md': markdown(
+                'title: First post\nlayout: layout.pug\nslug: first\nis_blog_en: true\n' +
+                    'date: 2026-10-01\ndescription: The first one',
+            ),
+            'pages/blog/tricky.md': markdown(
+                'title: "A </script><!-- & B"\nlayout: layout.pug\nis_blog_en: true\ndate: 2026-10-03',
+            ),
+            'pages/private.md': markdown('title: Private\nlayout: layout.pug\nstructured_data: false'),
+            'pages/fragment.md': markdown('title: No layout, never rendered'),
+            'pages/de/index.md': markdown('title: Start\nlayout: layout.pug\nlang: de\nslug: home'),
+            'pages/de/blog/erster.md': markdown(
+                'title: Erster Beitrag\nlayout: layout.pug\nlang: de\nslug: first\nis_blog_de: true\n' +
+                    'date: 2026-10-02\nimage: /img/erster.png',
+            ),
+            ...files,
+        },
+    })
     fs.cpSync(path.join(repo, 'views'), path.join(root, 'views/vendor/plugin-structured-data'), { recursive: true })
     fs.cpSync(path.join(canonicalLinks, 'views'), path.join(root, 'views/vendor/plugin-canonical-links'), {
         recursive: true,
@@ -82,48 +87,18 @@ function makeSite(files = {}) {
     return root
 }
 
-// Builds from inside `root` the way `nera build` does; returns every
-// console.warn line. The cwd is restored even when the build throws.
-async function build(root) {
-    const prev = process.cwd()
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    try {
-        process.chdir(root)
-        await run({
-            folders: {
-                config: path.join(root, 'config'),
-                pages: path.join(root, 'pages'),
-                views: path.join(root, 'views'),
-                assets: path.join(root, 'assets'),
-                dist: path.join(root, 'public'),
-                plugins: path.join(root, 'plugins'),
-            },
-        })
-        return warn.mock.calls.map((call) => call.join(' '))
-    } finally {
-        process.chdir(prev)
-        log.mockRestore()
-        warn.mockRestore()
-    }
-}
+/** Builds the site and returns its console.warn lines. */
+const build = async (root) => (await buildSite(root)).warnings
 
 // Every built page, keyed by its path under public/ ('de/index.html').
-function readPages(root) {
-    const dist = path.join(root, 'public')
-    return Object.fromEntries(
-        fs
-            .readdirSync(dist, { recursive: true })
-            .filter((file) => file.endsWith('.html'))
-            .sort()
-            .map((file) => [file.split(path.sep).join('/'), fs.readFileSync(path.join(dist, file), 'utf-8')]),
-    )
-}
+const readPages = (root) =>
+    Object.fromEntries(builtPages(path.join(root, 'public')).map(({ file, html }) => [file, html]))
 
 const SCRIPT = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
 
-const scripts = (html) => [...html.matchAll(SCRIPT)].map((match) => match[1])
-const graphOf = (html) => JSON.parse(scripts(html)[0])['@graph']
+// The raw text of every JSON-LD block, before parsing: what the escaping test reads.
+const rawScripts = (html) => [...html.matchAll(SCRIPT)].map((match) => match[1])
+const graphOf = (html) => jsonLd(html)[0]['@graph']
 const byType = (graph, type) => graph.find((node) => node['@type'] === type)
 const canonical = (html) => /<link href="([^"]*)" rel="canonical">/.exec(html)?.[1]
 const head = (html) => html.slice(html.indexOf('<head>'), html.indexOf('</head>'))
@@ -142,7 +117,7 @@ describe('a bilingual site with config/structured-data.yaml', () => {
     let pages
 
     beforeAll(async () => {
-        root = makeSite()
+        root = makeStructuredSite()
         warnings = await build(root)
         pages = readPages(root)
     }, 60_000)
@@ -162,9 +137,9 @@ describe('a bilingual site with config/structured-data.yaml', () => {
     it('puts exactly one parseable JSON-LD block in the head of every page but the opted-out one', () => {
         for (const [file, html] of Object.entries(pages)) {
             const expected = file === 'private.html' ? 0 : 1
-            expect(scripts(html), file).toHaveLength(expected)
-            expect(scripts(head(html)), file).toHaveLength(expected)
-            if (expected) expect(() => JSON.parse(scripts(html)[0]), file).not.toThrow()
+            expect(rawScripts(html), file).toHaveLength(expected)
+            expect(rawScripts(head(html)), file).toHaveLength(expected)
+            expect(jsonLd(html), file).toHaveLength(expected)
         }
     })
 
@@ -210,7 +185,7 @@ describe('a bilingual site with config/structured-data.yaml', () => {
 
     it('keeps a headline with </script> inside the script element, through core\'s beautifier', () => {
         const html = pages['blog/tricky.html']
-        expect(scripts(html)[0]).not.toMatch(/[<>&]/)
+        expect(rawScripts(html)[0]).not.toMatch(/[<>&]/)
         expect(byType(graphOf(html), 'BlogPosting').headline).toBe('A </script><!-- & B')
     })
 
@@ -228,7 +203,7 @@ describe('a bilingual site with config/structured-data.yaml', () => {
     })
 
     it('leaves the canonical and alternate links exactly as without the plugin', async () => {
-        const without = makeSite({ 'config/structured-data.yaml': null })
+        const without = makeStructuredSite({ 'config/structured-data.yaml': null })
         await build(without)
         const plain = readPages(without)
         for (const [file, html] of Object.entries(pages)) {
@@ -253,7 +228,7 @@ describe('a site deployed under base_path', () => {
     let pages
 
     beforeAll(async () => {
-        const root = makeSite({
+        const root = makeStructuredSite({
             'config/app.yaml': 'name: Demo\nlang: en\norigin: https://example.com\nbase_path: /sub/\n',
         })
         expect(await build(root)).toEqual([])
@@ -263,7 +238,7 @@ describe('a site deployed under base_path', () => {
     it('has /sub exactly once in every URL, untouched by core\'s rewrite', () => {
         for (const [file, html] of Object.entries(pages)) {
             if (file === 'private.html') continue
-            const urls = strings(JSON.parse(scripts(html)[0])).filter((value) => value.startsWith('http'))
+            const urls = strings(jsonLd(html)[0]).filter((value) => value.startsWith('http'))
             expect(urls.length, file).toBeGreaterThan(0)
             for (const url of urls) {
                 if (url === 'https://schema.org') continue
@@ -286,10 +261,10 @@ describe('a site with breadcrumbs: true under base_path', () => {
     let pages
 
     beforeAll(async () => {
-        const root = makeSite({
+        const root = makeStructuredSite({
             'config/app.yaml': 'name: Demo\nlang: en\norigin: https://example.com\nbase_path: /sub/\n',
             'config/structured-data.yaml': `${CONFIG}breadcrumbs: true\n`,
-            'pages/de/blog/index.md': page('title: Blog\nlayout: layout.pug\nlang: de\nslug: blog'),
+            'pages/de/blog/index.md': markdown('title: Blog\nlayout: layout.pug\nlang: de\nslug: blog'),
         })
         expect(await build(root)).toEqual([])
         pages = readPages(root)
@@ -342,7 +317,7 @@ describe('a site without config/structured-data.yaml', () => {
     let pages
 
     beforeAll(async () => {
-        const root = makeSite({ 'config/structured-data.yaml': null })
+        const root = makeStructuredSite({ 'config/structured-data.yaml': null })
         warnings = await build(root)
         pages = readPages(root)
     }, 60_000)
@@ -352,7 +327,7 @@ describe('a site without config/structured-data.yaml', () => {
     })
 
     it('names an Organization after app.name', () => {
-        expect(scripts(pages['index.html'])).toHaveLength(1)
+        expect(jsonLd(pages['index.html'])).toHaveLength(1)
         const graph = graphOf(pages['index.html'])
         expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite'])
         expect(graph[0].name).toBe('Demo')
@@ -365,7 +340,7 @@ describe('a site without config/structured-data.yaml and without app.name', () =
     let pages
 
     beforeAll(async () => {
-        const root = makeSite({
+        const root = makeStructuredSite({
             'config/structured-data.yaml': null,
             'config/app.yaml': 'lang: en\norigin: https://example.com/\n',
         })

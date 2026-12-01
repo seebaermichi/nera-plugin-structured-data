@@ -7,16 +7,16 @@ import { serialize } from '../src/serialize.js'
 const SITE = 'https://example.com'
 const LAYOUT = 'pages/default.pug'
 
-const page = (href, extra = {}) => ({ content: '', meta: { layout: LAYOUT, href, ...extra } })
+const pageData = (href, extra = {}) => ({ content: '', meta: { layout: LAYOUT, href, ...extra } })
 
 // A bilingual site: English at the root, German under /de/.
 const PAGES = [
-    page('/index.html', { title: 'Home', lang: 'en' }),
-    page('/blog/index.html', { title: 'Blog', lang: 'en' }),
-    page('/blog/hello.html', { title: 'Hello', lang: 'en' }),
-    page('/de/index.html', { title: 'Start', lang: 'de' }),
-    page('/de/blog/index.html', { title: 'Blog DE', lang: 'de' }),
-    page('/de/blog/2026/erster.html', { title: 'Erster', lang: 'de' }),
+    pageData('/index.html', { title: 'Home', lang: 'en' }),
+    pageData('/blog/index.html', { title: 'Blog', lang: 'en' }),
+    pageData('/blog/hello.html', { title: 'Hello', lang: 'en' }),
+    pageData('/de/index.html', { title: 'Start', lang: 'de' }),
+    pageData('/de/blog/index.html', { title: 'Blog DE', lang: 'de' }),
+    pageData('/de/blog/2026/erster.html', { title: 'Erster', lang: 'de' }),
 ]
 
 const trailOf = (node) => node?.itemListElement.map(({ name, item }) => [name, item])
@@ -83,8 +83,8 @@ describe('createBreadcrumbs', () => {
 
     it('skips an ancestor without a title or without a layout', () => {
         const pagesData = [
-            page('/index.html', { title: 'Home' }),
-            page('/a/index.html', { title: '  ' }),
+            pageData('/index.html', { title: 'Home' }),
+            pageData('/a/index.html', { title: '  ' }),
             { content: '', meta: { href: '/a/b/index.html', title: 'Not rendered' } },
         ]
         expect(trailOf(crumbs({ href: '/a/b/c.html', title: 'C' }, { pagesData }))).toEqual([
@@ -98,7 +98,7 @@ describe('createBreadcrumbs', () => {
     })
 
     it('takes the site language for pages without lang', () => {
-        const pagesData = [page('/index.html', { title: 'Home' }), page('/de/index.html', { title: 'Start', lang: 'de' })]
+        const pagesData = [pageData('/index.html', { title: 'Home' }), pageData('/de/index.html', { title: 'Start', lang: 'de' })]
         expect(trailOf(crumbs({ href: '/de/x.html', title: 'X' }, { pagesData }))).toEqual([
             ['Home', 'https://example.com/index.html'],
             ['X', 'https://example.com/de/x.html'],

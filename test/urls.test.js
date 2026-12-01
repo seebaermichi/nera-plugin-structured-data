@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { tempDir, writeFiles } from '@nera-static/test-utils'
 import { absoluteUrl, pageUrl, resolveOrigin, siteUrl, trimOrigin } from '../src/urls.js'
-import { site } from './helpers.js'
 
 // plugin-canonical-links 2.2.x, verbatim: getOrigin + getBaseUrl + getCanonical.
 function canonicalHref(app, canonicalConfig, href) {
@@ -26,23 +26,23 @@ describe('trimOrigin', () => {
 
 describe('resolveOrigin', () => {
     it('prefers app.origin', () => {
-        const cwd = site({ 'config/canonical-links.yaml': 'app_origin: https://other.example\n' })
+        const cwd = writeFiles(tempDir(), { 'config/canonical-links.yaml': 'app_origin: https://other.example\n' })
         expect(resolveOrigin({ cwd, app: { origin: 'https://example.com/' } })).toBe('https://example.com')
     })
 
     it('falls back to app_origin in config/canonical-links.yaml', () => {
-        const cwd = site({ 'config/canonical-links.yaml': 'app_origin: https://canonical.example/\n' })
+        const cwd = writeFiles(tempDir(), { 'config/canonical-links.yaml': 'app_origin: https://canonical.example/\n' })
         expect(resolveOrigin({ cwd, app: {} })).toBe('https://canonical.example')
     })
 
     it('honours app.folders.config', () => {
-        const cwd = site({ 'conf/canonical-links.yaml': 'app_origin: https://conf.example\n' })
+        const cwd = writeFiles(tempDir(), { 'conf/canonical-links.yaml': 'app_origin: https://conf.example\n' })
         expect(resolveOrigin({ cwd, app: { folders: { config: 'conf' } } })).toBe('https://conf.example')
     })
 
     it('gives an empty string without any origin', () => {
-        expect(resolveOrigin({ cwd: site(), app: {} })).toBe('')
-        expect(resolveOrigin({ cwd: site({ 'config/canonical-links.yaml': '- a list\n' }), app: {} })).toBe('')
+        expect(resolveOrigin({ cwd: tempDir(), app: {} })).toBe('')
+        expect(resolveOrigin({ cwd: writeFiles(tempDir(), { 'config/canonical-links.yaml': '- a list\n' }), app: {} })).toBe('')
     })
 })
 
@@ -69,7 +69,7 @@ describe('siteUrl and pageUrl', () => {
         const files = canonicalConfig.app_origin
             ? { 'config/canonical-links.yaml': `app_origin: ${canonicalConfig.app_origin}\n` }
             : {}
-        const cwd = site(files)
+        const cwd = writeFiles(tempDir(), files)
         const site_ = siteUrl(resolveOrigin({ cwd, app }), app.basePath)
         for (const href of hrefs) {
             expect(pageUrl(site_, href)).toBe(canonicalHref(app, canonicalConfig, href))
