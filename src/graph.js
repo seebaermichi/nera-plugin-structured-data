@@ -7,12 +7,12 @@
 // within the one `@graph`. Empty fields may be left undefined here;
 // `serialize` drops them and sorts the keys.
 
+import { formatW3C, pageDate } from '@nera-static/plugin-utils/dates'
 import { pageLang } from '@nera-static/plugin-utils/lang'
 import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
 
 import { createBreadcrumbs } from './breadcrumbs.js'
 import { resolveConfig } from './config.js'
-import { MODIFIED_KEYS, PUBLISHED_KEYS, pickDate, presentKey, withTime } from './dates.js'
 import { eventNode } from './event.js'
 import { OVERRIDE_KEY, applyOverride } from './override.js'
 import { absoluteUrl, pageUrl } from './urls.js'
@@ -185,23 +185,29 @@ function scaffoldNode(meta, { site, lang }) {
 const articleImage = (meta, site) =>
     absoluteUrl(meta.images?.image?.og?.src, site) || absoluteUrl(meta.image, site)
 
+// An article date in UTC with a time and a time zone, which Google's Article
+// docs ask for ("Invalid date/time value", "Missing time zone" otherwise):
+// `formatW3C` writes UTC midnight as a plain day, which gets `T00:00:00Z`.
+function articleDate(date) {
+    const text = formatW3C(date)
+    if (text === null) return undefined
+    return text.includes('T') ? text : `${text}T00:00:00Z`
+}
+
 function articleNode(meta, { type, site, lang, onWarning }) {
     const url = pageUrl(site, meta.href)
-    const invalidDate = (key, value) =>
-        onWarning(`${meta.href}: ignoring unparseable ${key} ${JSON.stringify(value)}`)
-    const datePublished = withTime(pickDate(meta, PUBLISHED_KEYS, invalidDate))
-    // An unedited post's honest dateModified is its datePublished. Only
-    // when no update key is set: an unparseable one stays left out.
-    const dateModified = presentKey(meta, MODIFIED_KEYS)
-        ? withTime(pickDate(meta, MODIFIED_KEYS, invalidDate))
-        : datePublished
+    // Authored keys only, never `createdAt` (core's file birth time, the
+    // same for every file in CI); an unusable value warns and the next key
+    // is tried. An unedited post's honest dateModified is its datePublished.
+    const published = pageDate(meta, 'published', { warn: onWarning })
+    const updated = pageDate(meta, 'updated', { warn: onWarning }) ?? published
     return {
         '@id': pageNodeId(url),
         '@type': type,
         headline: isText(meta.title) ? meta.title : undefined,
         description: [meta.description, meta.sub_title].find(isText),
-        datePublished,
-        dateModified,
+        datePublished: articleDate(published),
+        dateModified: articleDate(updated),
         image: articleImage(meta, site),
         author: ref(entityId(site)),
         publisher: ref(entityId(site)),

@@ -114,7 +114,7 @@ describe('the structured_data escape hatch', () => {
                 name: 'Hall',
             },
             name: 'Meetup',
-            startDate: '2026-12-03T18:30:00.000Z',
+            startDate: '2026-12-03T18:30:00Z',
             url: `${SITE}/about.html`,
         })
     })

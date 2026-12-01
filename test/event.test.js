@@ -160,6 +160,32 @@ describe('malformed events', () => {
         expect(messages).toEqual(['/events/meetup.html: ignoring event, unparseable startDate "next Friday"'])
     })
 
+    it('writes startDate and endDate as authored, not in UTC', () => {
+        for (const [startDate, endDate] of [
+            ['2026-12-03T19:00', '2026-12-03T22:30'],
+            ['2026-12-03', '2026-12-04'],
+            ['2026-12-03T19:00:00+01:00', '2026-12-03T22:00:00.5-05:00'],
+        ]) {
+            const node = eventOf(emit({ ...page, event: { startDate, endDate } }))
+            expect([node.startDate, node.endDate]).toEqual([startDate, endDate])
+        }
+        const spaced = eventOf(emit({ ...page, event: { startDate: ' 2026-12-03 19:00 +01:00 ' } }))
+        expect(spaced.startDate).toBe('2026-12-03T19:00+01:00')
+        const spacedOffset = eventOf(emit({ ...page, event: { startDate: '2026-12-03T19:00 +01:00' } }))
+        expect(spacedOffset.startDate).toBe('2026-12-03T19:00+01:00')
+        const instant = eventOf(emit({ ...page, event: { startDate: new Date(Date.UTC(2026, 11, 3, 18)) } }))
+        expect(instant.startDate).toBe('2026-12-03T18:00:00Z')
+    })
+
+    it('gives no node and one warning for a startDate that does not exist', () => {
+        for (const startDate of ['2026-02-30T19:00', '2026-12-03T24:00', '2026-12-03T19:00+0100', new Date('nope')]) {
+            const { event, messages } = warned({ ...page, event: { startDate } })
+            expect(event).toBeUndefined()
+            expect(messages).toHaveLength(1)
+            expect(messages[0]).toMatch(/^\/events\/meetup\.html: ignoring event, unparseable startDate /)
+        }
+    })
+
     it('gives no node and one warning for an event that is not a mapping', () => {
         for (const value of ['2026-12-03', true, ['x'], null, new Date(Date.UTC(2026, 11, 3))]) {
             const { event, messages } = warned({ ...page, event: value })

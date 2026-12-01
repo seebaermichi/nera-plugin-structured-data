@@ -6,9 +6,9 @@
 // Everything is built into new objects, so the node shares nothing with the
 // frontmatter or the entity.
 
+import { formatW3C, toDate } from '@nera-static/plugin-utils/dates'
 import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
 
-import { formatDate } from './dates.js'
 import { normalizeDates } from './override.js'
 import { absoluteUrl, pageUrl } from './urls.js'
 
@@ -16,6 +16,20 @@ import { absoluteUrl, pageUrl } from './urls.js'
 export const DEFAULT_EVENT_KEY = 'event'
 
 export const eventNodeId = (page) => `${page}#event`
+
+// An event date as authored, unlike the article dates, which are written in
+// UTC: an offset-less `2026-12-03T19:00` is the venue's wall-clock time, and
+// reading it as UTC would move the event by hours. A deliberate variant of
+// `formatW3C`, not a copy: `toDate` only validates (a day or time that does
+// not exist is refused), and a valid string is kept as written — trimmed, a
+// space between date and time made `T` and one before the offset dropped, so
+// it is ISO 8601. A `Date` (an unquoted YAML timestamp, already an instant)
+// is written by `formatW3C`. Undefined for anything that is not a date.
+function eventDate(value) {
+    if (toDate(value) === null) return undefined
+    if (value instanceof Date) return formatW3C(value)
+    return value.trim().replace(/\s+(?=(?:Z|[+-]\d{2}:\d{2})$)/, '').replace(' ', 'T')
+}
 
 const show = (value) => (value instanceof Date ? 'a date' : JSON.stringify(value))
 
@@ -53,7 +67,7 @@ function readLocation(location, warnAbout) {
  * field is left out.
  *
  * Fields: `name` (`event.name`, else the page `title`), `startDate` and
- * `endDate` written like the article dates, `location`, `description` (`event.description`,
+ * `endDate` written as authored (see `eventDate`), `location`, `description` (`event.description`,
  * else the page `description`), `image` (`event.image`, else the article
  * image), `organizer` (the site entity), `inLanguage`, `url`. Any other key of
  * the mapping is copied as it is (`eventStatus`, `offers`, `performer`, a
@@ -82,7 +96,7 @@ export function eventNode(meta, { key, site, lang, organizer, image, onWarning =
         onWarning(`${href}: ignoring ${key}.${field} ${show(value)}, ${why}`)
 
     const { startDate, endDate, location, '@id': id, ...rest } = event
-    const start = formatDate(startDate)
+    const start = eventDate(startDate)
     if (start === undefined) {
         onWarning(
             startDate === undefined || startDate === null
@@ -92,7 +106,7 @@ export function eventNode(meta, { key, site, lang, organizer, image, onWarning =
         return undefined
     }
     if (id !== undefined) warnAbout('@id', id, 'the event node\'s id is fixed')
-    const end = formatDate(endDate)
+    const end = eventDate(endDate)
     if (endDate !== undefined && endDate !== null && end === undefined) {
         warnAbout('endDate', endDate, 'not an ISO 8601 date')
     }

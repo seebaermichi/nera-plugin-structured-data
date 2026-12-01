@@ -5,9 +5,8 @@
 // absent. Nothing here throws, and the merge always builds a new object, so
 // neither the frontmatter nor another page's node is ever mutated.
 
+import { formatW3C } from '@nera-static/plugin-utils/dates'
 import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
-
-import { formatDate } from './dates.js'
 
 /** The frontmatter key of the escape hatch, part of the public contract. */
 export const OVERRIDE_KEY = 'structured_data'
@@ -27,11 +26,12 @@ function describe(value) {
 }
 
 // A YAML date (`startDate: 2026-10-01`) is a `Date`, which JSON.stringify
-// would write as `2026-10-01T00:00:00.000Z`; written like the article dates instead, at
-// any depth. Everything else is copied as it is, nested objects included,
-// into new objects and arrays, so the result shares nothing with the input.
+// would write as `2026-10-01T00:00:00.000Z`; written in W3C form instead
+// (`2026-10-01`, or `…T…Z` in UTC with a time), at any depth. Everything
+// else is copied as it is, nested objects included, into new objects and
+// arrays, so the result shares nothing with the input.
 export function normalizeDates(value) {
-    if (value instanceof Date) return formatDate(value)
+    if (value instanceof Date) return formatW3C(value) ?? undefined
     if (Array.isArray(value)) return value.map(normalizeDates)
     if (isPlainObject(value)) {
         return Object.fromEntries(

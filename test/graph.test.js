@@ -292,36 +292,59 @@ describe('the article node', () => {
         ])
     })
 
-    it('takes datePublished from createdAt last, and warns about an unparseable date', () => {
+    it('never takes datePublished from createdAt, the file birth time', () => {
         const createdAt = new Date('2026-09-01T10:20:30Z')
-        expect(node(emit(minimal, { ...post, date: undefined, createdAt }), 'BlogPosting').datePublished)
-            .toBe('2026-09-01T10:20:30.000Z')
-        const onWarning = vi.fn()
-        const article = node(emit(minimal, { ...post, date: 'soon', createdAt }, { onWarning }), 'BlogPosting')
+        const article = node(emit(minimal, { ...post, date: undefined, updatedAt: undefined, createdAt }), 'BlogPosting')
         expect(article).not.toHaveProperty('datePublished')
-        expect(onWarning).toHaveBeenCalledExactlyOnceWith('/blog/hello.html: ignoring unparseable date "soon"')
+        expect(article).not.toHaveProperty('dateModified')
     })
 
-    it('falls back to datePublished for dateModified when no update key is set', () => {
+    it('writes an article date with an offset in UTC', () => {
+        const article = node(emit(minimal, { ...post, date: '2026-10-01T10:00:00+02:00', updatedAt: '2026-10-05 09:00' }), 'BlogPosting')
+        expect(article.datePublished).toBe('2026-10-01T08:00:00Z')
+        expect(article.dateModified).toBe('2026-10-05T09:00:00Z')
+    })
+
+    it('warns about an unusable date key and tries the next one', () => {
+        const onWarning = vi.fn()
+        const meta = { ...post, date: 'soon', datePublished: '2026-09-01', published: '2026-08-01' }
+        expect(node(emit(minimal, meta, { onWarning }), 'BlogPosting').datePublished).toBe('2026-09-01T00:00:00Z')
+        expect(onWarning).toHaveBeenCalledExactlyOnceWith(
+            '/blog/hello.html: ignoring date "soon", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z',
+        )
+    })
+
+    it('takes the fleet date keys in their order', () => {
+        const unedited = { ...post, date: undefined, updatedAt: undefined }
+        expect(node(emit(minimal, { ...unedited, published: '2026-08-01' }), 'BlogPosting').datePublished)
+            .toBe('2026-08-01T00:00:00Z')
+        const updates = { updated: '2026-10-07', updatedAt: '2026-10-08', lastmod: '2026-10-09', dateModified: '2026-10-10' }
+        expect(node(emit(minimal, { ...post, ...updates }), 'BlogPosting').dateModified).toBe('2026-10-07T00:00:00Z')
+        expect(node(emit(minimal, { ...unedited, date: '2026-10-01', dateModified: '2026-10-10' }), 'BlogPosting').dateModified)
+            .toBe('2026-10-10T00:00:00Z')
+    })
+
+    it('falls back to datePublished for dateModified when no update key gives a date', () => {
         const unedited = { ...post, updatedAt: undefined }
         expect(node(emit(minimal, unedited), 'BlogPosting')).toMatchObject({
             datePublished: '2026-10-01T00:00:00Z',
             dateModified: '2026-10-01T00:00:00Z',
         })
-        const fromCreatedAt = { ...unedited, date: undefined, createdAt: new Date('2026-09-01T10:20:30Z') }
-        expect(node(emit(minimal, fromCreatedAt), 'BlogPosting').dateModified).toBe('2026-09-01T10:20:30.000Z')
         expect(node(emit(minimal, { ...unedited, lastmod: '2026-10-09' }), 'BlogPosting').dateModified)
             .toBe('2026-10-09T00:00:00Z')
-    })
-
-    it('leaves dateModified out when the update key does not parse, or nothing gives a date', () => {
         const onWarning = vi.fn()
         const article = node(emit(minimal, { ...post, updatedAt: 'later' }, { onWarning }), 'BlogPosting')
-        expect(article.datePublished).toBe('2026-10-01T00:00:00Z')
-        expect(article).not.toHaveProperty('dateModified')
-        expect(onWarning).toHaveBeenCalledExactlyOnceWith('/blog/hello.html: ignoring unparseable updatedAt "later"')
+        expect(article.dateModified).toBe('2026-10-01T00:00:00Z')
+        expect(onWarning).toHaveBeenCalledExactlyOnceWith(
+            '/blog/hello.html: ignoring updatedAt "later", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z',
+        )
+    })
+
+    it('leaves both dates out when nothing gives a date', () => {
         const undated = { ...post, date: 'soon', updatedAt: undefined }
-        expect(node(emit(minimal, undated), 'BlogPosting')).not.toHaveProperty('dateModified')
+        const article = node(emit(minimal, undated), 'BlogPosting')
+        expect(article).not.toHaveProperty('datePublished')
+        expect(article).not.toHaveProperty('dateModified')
     })
 
     it('puts no date on a non-article page', () => {
