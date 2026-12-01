@@ -1,4 +1,4 @@
-// Safe, deterministic serialisation of the JSON-LD graph (ROADMAP D1).
+// Safe, deterministic serialisation of the JSON-LD graph.
 // The result is printed with Pug's unescaped `!=` inside
 // `<script type="application/ld+json">`, so it must never contain a
 // character that could end the script element or open a comment there.

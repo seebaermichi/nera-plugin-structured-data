@@ -3,18 +3,19 @@
     "version": "1.1.2",
     "description": "A plugin for Nera static site generator to emit schema.org JSON-LD structured data (site entity, WebSite, BlogPosting) in the head of every page.",
     "main": "index.js",
-    "scripts": {
-        "publish-template": "node ./bin/publish-template.js",
-        "lint": "eslint .",
-        "test": "vitest",
-        "prepare": "husky"
-    },
     "type": "module",
     "exports": {
         ".": "./index.js"
     },
     "bin": {
         "nera-structured-data": "bin/publish-template.js"
+    },
+    "scripts": {
+        "publish-template": "node ./bin/publish-template.js",
+        "lint": "nera-stan",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "prepare": "husky"
     },
     "files": [
         "bin",
@@ -46,19 +47,31 @@
     "publishConfig": {
         "access": "public"
     },
-    "engines": {
-        "node": "^20.19.0 || >=22.0.0"
-    },
     "sideEffects": false,
+    "engines": {
+        "node": ">=22.12.0"
+    },
     "dependencies": {
-        "@nera-static/plugin-utils": "^1.6.1"
+        "@nera-static/plugin-utils": "^1.10.0"
     },
     "devDependencies": {
         "@nera-static/core": "^4.18.3",
         "@nera-static/plugin-canonical-links": "^2.2.4",
-        "eslint": "^10.15.0",
+        "@nera-static/stan": "^1.2.0",
+        "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
         "pug": "^3.0.4",
         "vitest": "^5.1.1"
+    },
+    "nera-stan": {
+        "skip": {
+            "nera/test-helpers": "temporary while the stage-3 migration runs: Step 2 moves the tests onto @nera-static/test-utils and removes this entry",
+            "nera/test-no-chdir": "temporary while the stage-3 migration runs: Step 2 moves the tests onto @nera-static/test-utils and removes this entry",
+            "nera/test-no-cwd-path": "temporary while the stage-3 migration runs: Step 2 moves the tests onto @nera-static/test-utils and removes this entry",
+            "nera/no-local-helper": "temporary while the stage-3 migration runs: Steps 3–6 replace the local copies with @nera-static/plugin-utils and remove this entry",
+            "nera/shared-logger": "temporary while the stage-3 migration runs: Steps 3–6 replace the local copies with @nera-static/plugin-utils and remove this entry",
+            "structure/plugin-tree": "temporary while the stage-3 migration runs: Steps 3–6 replace the local copies with @nera-static/plugin-utils and remove this entry",
+            "structure/readme-outline": "temporary while the stage-3 migration runs: Step 7 rewrites the README to the outline and removes this entry"
+        }
     }
 }

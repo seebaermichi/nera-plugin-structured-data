@@ -1,8 +1,8 @@
-// The JSON-LD graph of one page (ROADMAP D2, D3, D6, D7): the site entity
+// The JSON-LD graph of one page: the site entity
 // and the WebSite node on every page, plus an article node on the pages the
 // `articles.key` frontmatter key marks, after the page's `structured_data`
-// escape hatch (D8), and an Event node on the pages with an `events.key`
-// mapping (D10), and with `breadcrumbs: true` a BreadcrumbList (D11).
+// escape hatch, and an Event node on the pages with an `events.key`
+// mapping, and with `breadcrumbs: true` a BreadcrumbList.
 // Nodes reference each other by `@id`
 // within the one `@graph`. Empty fields may be left undefined here;
 // `serialize` drops them and sorts the keys.
@@ -37,7 +37,10 @@ export const ENTITY_KEYS = [
     'openingHoursSpecification',
 ]
 
-/** The ids of D3. `site` is `siteUrl`, `page` is `pageUrl`. */
+/**
+ * The `@id`s, independent of the node's type, so a changed `@type` never
+ * changes an id. `site` is `siteUrl`, `page` is `pageUrl`.
+ */
 export const entityId = (site) => `${site}/#entity`
 export const websiteId = (site) => `${site}/#website`
 export const pageNodeId = (page) => `${page}#page`
@@ -111,7 +114,7 @@ function openingHoursSpecification(entries, onWarning) {
         if (specs) return specs
         onWarning(
             `config/structured-data.yaml: ignoring entity.opening_hours ${JSON.stringify(entry)}, ` +
-                'expected e.g. "Mo-Fr 09:00-17:00"'
+                'expected e.g. "Mo-Fr 09:00-17:00"',
         )
         return []
     })
@@ -126,7 +129,7 @@ function passthrough(properties, onWarning) {
         if (ENTITY_KEYS.includes(key)) {
             onWarning(
                 `config/structured-data.yaml: ignoring entity.properties.${key}, ` +
-                    'set it with the matching entity key instead'
+                    'set it with the matching entity key instead',
             )
             continue
         }
@@ -174,13 +177,13 @@ function websiteNode(website, { site, lang }) {
 }
 
 // The node a non-article page starts from when its frontmatter brings its
-// own (D8); the override supplies `@type` and everything else.
+// own; the override supplies `@type` and everything else.
 function scaffoldNode(meta, { site, lang }) {
     const url = pageUrl(site, meta.href)
     return { '@id': pageNodeId(url), url, inLanguage: lang }
 }
 
-// D7: plugin-images' 1200×630 crop over the frontmatter image.
+// The article image: plugin-images' 1200×630 crop over the frontmatter image.
 const articleImage = (meta, site) =>
     absoluteUrl(meta.images?.image?.og?.src, site) || absoluteUrl(meta.image, site)
 
@@ -189,7 +192,7 @@ function articleNode(meta, { type, site, lang, onWarning }) {
     const invalidDate = (key, value) =>
         onWarning(`${meta.href}: ignoring unparseable ${key} ${JSON.stringify(value)}`)
     const datePublished = withTime(pickDate(meta, PUBLISHED_KEYS, invalidDate))
-    // D6: an unedited post's honest dateModified is its datePublished. Only
+    // An unedited post's honest dateModified is its datePublished. Only
     // when no update key is set: an unparseable one stays left out.
     const dateModified = presentKey(meta, MODIFIED_KEYS)
         ? withTime(pickDate(meta, MODIFIED_KEYS, invalidDate))
@@ -232,7 +235,7 @@ export function createGraphBuilder({ config, site, app = {}, pagesData = [], onW
     const breadcrumbs = config.breadcrumbs ? createBreadcrumbs({ pagesData, site, app }) : undefined
 
     return (meta) => {
-        // D8: no block at all, and no date warnings for a page that emits none.
+        // `structured_data: false`: no block at all, and no date warnings for a page that emits none.
         if (meta[OVERRIDE_KEY] === false) return undefined
         // The page's own language, else the site's; core infers none.
         const lang = text(meta.lang) || text(app.lang)

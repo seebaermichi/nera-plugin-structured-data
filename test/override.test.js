@@ -156,7 +156,7 @@ describe('the structured_data escape hatch', () => {
         expect(withOverride).toEqual(emit(post))
         expect(onWarning).toHaveBeenCalledTimes(1)
         expect(onWarning.mock.calls[0][0]).toBe(
-            `/blog/hello.html: ignoring structured_data, expected a map of schema.org properties or false, got ${got}`
+            `/blog/hello.html: ignoring structured_data, expected a map of schema.org properties or false, got ${got}`,
         )
         const plain = emit({ ...page, [OVERRIDE_KEY]: value }, { onWarning: () => {} })
         expect(plain).toHaveLength(2)
@@ -173,7 +173,7 @@ describe('the structured_data escape hatch', () => {
         expect(emit({ ...meta, [OVERRIDE_KEY]: override }, { onWarning })).toEqual(emit(meta))
         expect(onWarning).toHaveBeenCalledTimes(1)
         expect(onWarning.mock.calls[0][0]).toBe(
-            `${meta.href}: ignoring structured_data, the node has no @type; set structured_data.@type (e.g. Event)`
+            `${meta.href}: ignoring structured_data, the node has no @type; set structured_data.@type (e.g. Event)`,
         )
     })
 
@@ -194,9 +194,10 @@ describe('the structured_data escape hatch', () => {
             ])
             expect(pageNode(graph).headline).toBe('Kept')
             expect(onWarning).toHaveBeenCalledWith(
-                `/blog/hello.html: ignoring structured_data.@id, the page node's id is always ${SITE}/blog/hello.html#page`
+                '/blog/hello.html: ignoring structured_data.@id, the page node\'s id is always '
+                    + `${SITE}/blog/hello.html#page`,
             )
-        }
+        },
     )
 
     it('keeps one page\'s override out of every other page', () => {
@@ -220,7 +221,7 @@ describe('getMetaData with structured_data', () => {
     it('sets no meta.structuredData on a page with structured_data: false', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
         vi.spyOn(process, 'cwd').mockReturnValue(
-            site({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' })
+            site({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' }),
         )
         const off = { content: 'x', meta: { ...page, [OVERRIDE_KEY]: false } }
         const on = { content: 'y', meta: { ...page, href: '/b.html' } }
@@ -237,7 +238,7 @@ describe('getMetaData with structured_data', () => {
     it('prints the malformed-input warning with the plugin prefix and still builds the page', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
         vi.spyOn(process, 'cwd').mockReturnValue(
-            site({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' })
+            site({ 'config/structured-data.yaml': 'entity:\n    name: Example GmbH\n' }),
         )
         const [result] = plugin.getMetaData({
             app: { lang: 'en', origin: SITE },

@@ -1,4 +1,4 @@
-// The frontmatter `structured_data` escape hatch (ROADMAP D8). An object is
+// The frontmatter `structured_data` escape hatch. An object is
 // shallow-merged over the page node, a `null` value removes a generated key,
 // and `false` drops the page's whole JSON-LD block. Malformed input is a
 // warning naming the page, after which the page builds as if the key were
@@ -30,7 +30,7 @@ function describe(value) {
 }
 
 // A YAML date (`startDate: 2026-10-01`) is a `Date`, which JSON.stringify
-// would write as `2026-10-01T00:00:00.000Z`; written the D6 way instead, at
+// would write as `2026-10-01T00:00:00.000Z`; written like the article dates instead, at
 // any depth. Everything else is copied as it is, nested objects included,
 // into new objects and arrays, so the result shares nothing with the input.
 export function normalizeDates(value) {
@@ -38,7 +38,7 @@ export function normalizeDates(value) {
     if (Array.isArray(value)) return value.map(normalizeDates)
     if (isPlainObject(value)) {
         return Object.fromEntries(
-            Object.entries(value).map(([key, item]) => [key, normalizeDates(item)])
+            Object.entries(value).map(([key, item]) => [key, normalizeDates(item)]),
         )
     }
     return value
@@ -51,7 +51,7 @@ export function normalizeDates(value) {
  * - `false` → `false`: the caller emits no JSON-LD for the page at all;
  * - an object → its keys shallow-merged over `generated`, or over `scaffold`
  *   (`@id`, `url`, `inLanguage`) on a page without a generated node. A
- *   `null` value removes the key. `@id` is fixed (D3), so the node can never
+ *   `null` value removes the key. `@id` is fixed, so the node can never
  *   take the entity's or the website's id: an override of it is warned
  *   about and dropped, the rest still applies;
  * - anything else, or a merge result without `@type` → a warning naming
@@ -72,7 +72,7 @@ export function applyOverride({ override, generated, scaffold, href, onWarning =
     if (!isPlainObject(override)) {
         onWarning(
             `${href}: ignoring ${OVERRIDE_KEY}, expected a map of schema.org properties ` +
-                `or false, got ${describe(override)}`
+                `or false, got ${describe(override)}`,
         )
         return generated
     }
@@ -83,7 +83,7 @@ export function applyOverride({ override, generated, scaffold, href, onWarning =
         if (key === '@id') {
             onWarning(
                 `${href}: ignoring ${OVERRIDE_KEY}.@id, the page node's id is always ` +
-                    `${target['@id']}`
+                    `${target['@id']}`,
             )
             continue
         }
@@ -94,7 +94,7 @@ export function applyOverride({ override, generated, scaffold, href, onWarning =
     if (!hasType(node)) {
         onWarning(
             `${href}: ignoring ${OVERRIDE_KEY}, the node has no @type; ` +
-                `set ${OVERRIDE_KEY}.@type (e.g. Event)`
+                `set ${OVERRIDE_KEY}.@type (e.g. Event)`,
         )
         return generated
     }

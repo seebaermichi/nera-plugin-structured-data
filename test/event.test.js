@@ -165,7 +165,9 @@ describe('malformed events', () => {
             const { event, messages } = warned({ ...page, event: value })
             expect(event, String(value)).toBeUndefined()
             expect(messages).toHaveLength(1)
-            expect(messages[0]).toMatch(/^\/events\/meetup\.html: ignoring event, expected a mapping with at least startDate, got /)
+            expect(messages[0]).toMatch(
+                /^\/events\/meetup\.html: ignoring event, expected a mapping with at least startDate, got /,
+            )
         }
     })
 

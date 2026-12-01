@@ -1,4 +1,4 @@
-// The opt-in Event node (ROADMAP D10): a page whose frontmatter carries an
+// The opt-in Event node: a page whose frontmatter carries an
 // `events.key` mapping (default `event`) gets a separate node
 // `<pageUrl>#event` next to its page node. Google requires `name`,
 // `startDate` and `location` (a `Place` with an `address`); `startDate` is
@@ -56,8 +56,8 @@ function readLocation(location, warnAbout) {
  * field is left out.
  *
  * Fields: `name` (`event.name`, else the page `title`), `startDate` and
- * `endDate` written the D6 way, `location`, `description` (`event.description`,
- * else the page `description`), `image` (`event.image`, else the D7 article
+ * `endDate` written like the article dates, `location`, `description` (`event.description`,
+ * else the page `description`), `image` (`event.image`, else the article
  * image), `organizer` (the site entity), `inLanguage`, `url`. Any other key of
  * the mapping is copied as it is (`eventStatus`, `offers`, `performer`, a
  * subtype as `@type`, …) and may replace a default such as `organizer`;
@@ -71,7 +71,7 @@ function readLocation(location, warnAbout) {
  *     organizer: object,
  *     image?: string,
  *     onWarning?: (message: string) => void,
- * }} options `organizer` is the entity reference, `image` the page's D7 image
+ * }} options `organizer` is the entity reference, `image` the page's article image
  * @returns {object | undefined}
  */
 export function eventNode(meta, { key, site, lang, organizer, image, onWarning = () => {} }) {
@@ -90,7 +90,7 @@ export function eventNode(meta, { key, site, lang, organizer, image, onWarning =
         onWarning(
             startDate === undefined || startDate === null
                 ? `${href}: ignoring ${key}, it has no startDate (e.g. 2026-12-03T19:00:00+01:00)`
-                : `${href}: ignoring ${key}, unparseable startDate ${show(startDate)}`
+                : `${href}: ignoring ${key}, unparseable startDate ${show(startDate)}`,
         )
         return undefined
     }

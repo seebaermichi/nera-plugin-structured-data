@@ -1,5 +1,5 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     articleKey,
@@ -37,7 +37,7 @@ describe('normalizeConfig', () => {
 
     it('keeps the defaults for a block or key left empty', () => {
         expect(
-            normalizeConfig({ entity: null, website: null, articles: { key: null }, breadcrumbs: null })
+            normalizeConfig({ entity: null, website: null, articles: { key: null }, breadcrumbs: null }),
         ).toEqual(defaults())
         expect(warnings()).toEqual([])
     })

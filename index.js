@@ -3,7 +3,7 @@
  *
  * `getMetaData` builds one `@graph` per rendered page (site entity, WebSite,
  * and an article node on article pages) and stores it, serialised and
- * escaped, as the string `meta.structuredData` (ROADMAP D1), which the
+ * escaped, as the string `meta.structuredData`, which the
  * published view prints into the head. Nothing is written into `public/`.
  *
  * The hook stays synchronous and returns an array in every branch, because
@@ -27,7 +27,8 @@ export const NO_ORIGIN_HINT =
 /**
  * Sets `meta.structuredData` on every page with a `layout` (core renders no
  * other). Without an entity name (`entity.name`, else `app.name`) or an
- * origin (D5) it warns once and returns the pages unchanged.
+ * origin there is nothing valid to emit, so it warns once and returns the
+ * pages unchanged.
  *
  * @param {{ app: object, pagesData: Array<{ content: string, meta: object }> }} data
  * @returns {Array<{ content: string, meta: object }>}

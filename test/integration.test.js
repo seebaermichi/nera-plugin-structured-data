@@ -1,6 +1,6 @@
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import run from '@nera-static/core'
 import { NO_ENTITY_HINT } from '../index.js'
@@ -60,17 +60,17 @@ function makeSite(files = {}) {
         'pages/index.md': page('title: Home\nlayout: layout.pug\nlang: en\nslug: home'),
         'pages/blog/first.md': page(
             'title: First post\nlayout: layout.pug\nslug: first\nis_blog_en: true\n' +
-                'date: 2026-10-01\ndescription: The first one'
+                'date: 2026-10-01\ndescription: The first one',
         ),
         'pages/blog/tricky.md': page(
-            'title: "A </script><!-- & B"\nlayout: layout.pug\nis_blog_en: true\ndate: 2026-10-03'
+            'title: "A </script><!-- & B"\nlayout: layout.pug\nis_blog_en: true\ndate: 2026-10-03',
         ),
         'pages/private.md': page('title: Private\nlayout: layout.pug\nstructured_data: false'),
         'pages/fragment.md': page('title: No layout, never rendered'),
         'pages/de/index.md': page('title: Start\nlayout: layout.pug\nlang: de\nslug: home'),
         'pages/de/blog/erster.md': page(
             'title: Erster Beitrag\nlayout: layout.pug\nlang: de\nslug: first\nis_blog_de: true\n' +
-                'date: 2026-10-02\nimage: /img/erster.png'
+                'date: 2026-10-02\nimage: /img/erster.png',
         ),
         ...files,
     }
@@ -116,7 +116,7 @@ function readPages(root) {
             .readdirSync(dist, { recursive: true })
             .filter((file) => file.endsWith('.html'))
             .sort()
-            .map((file) => [file.split(path.sep).join('/'), fs.readFileSync(path.join(dist, file), 'utf-8')])
+            .map((file) => [file.split(path.sep).join('/'), fs.readFileSync(path.join(dist, file), 'utf-8')]),
     )
 }
 
@@ -234,12 +234,12 @@ describe('a bilingual site with config/structured-data.yaml', () => {
         for (const [file, html] of Object.entries(pages)) {
             expect(head(html).replace(SCRIPT, '').replace(/\n\s*\n/g, '\n'), file).toBe(
                 // The config-less build emits JSON-LD too (entity named after app.name).
-                head(plain[file]).replace(SCRIPT, '').replace(/\n\s*\n/g, '\n')
+                head(plain[file]).replace(SCRIPT, '').replace(/\n\s*\n/g, '\n'),
             )
             expect(head(html), file).toContain('rel="canonical"')
         }
         expect(head(pages['de/index.html'])).toContain(
-            '<link href="https://example.com/index.html" hreflang="en" rel="alternate">'
+            '<link href="https://example.com/index.html" hreflang="en" rel="alternate">',
         )
     }, 60_000)
 

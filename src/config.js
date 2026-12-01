@@ -1,9 +1,9 @@
-// The site's `config/structured-data.yaml` (ROADMAP D4): read inside the
+// The site's `config/structured-data.yaml`: read inside the
 // hook, normalised key by key with a JS fallback for each, and resolved per
 // page language. `getConfig` returns `{}` for a missing file; whether there
-// is enough to emit anything (an entity name, D5) is the caller's check.
+// is enough to emit anything (an entity name) is the caller's check.
 
-import path from 'path'
+import path from 'node:path'
 import { getConfig } from '@nera-static/plugin-utils'
 import { DEFAULT_EVENT_KEY } from './event.js'
 import { warn } from './warn.js'
@@ -26,7 +26,7 @@ function invalid(key, value) {
     return undefined
 }
 
-// A string, or a map from language code to string (D4).
+// A string, or a map from language code to string.
 const isLocalized = (value) =>
     isText(value) || (isPlainObject(value) && Object.values(value).every(isText))
 
@@ -204,7 +204,7 @@ const localizeEach = (list, lang, fallbackLang) =>
 function localizeAddress(address, lang, fallbackLang) {
     if (!isPlainObject(address)) return address
     return Object.fromEntries(
-        Object.entries(address).map(([key, value]) => [key, localize(value, lang, fallbackLang)])
+        Object.entries(address).map(([key, value]) => [key, localize(value, lang, fallbackLang)]),
     )
 }
 

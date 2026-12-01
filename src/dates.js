@@ -1,13 +1,13 @@
-// ISO 8601 dates for `datePublished`/`dateModified` (ROADMAP D6). Core
+// ISO 8601 dates for `datePublished`/`dateModified`. Core
 // parses an unquoted frontmatter date (`date: 2026-10-01`) into a `Date` at
 // UTC midnight and leaves a quoted one a string; `createdAt` may also be the
 // file's birthtime, a `Date` with a time. Nothing here reads the local time
 // zone, so the same site gives the same output on every machine.
 
-/** Frontmatter keys for `datePublished`, first present wins (D6). */
+/** Frontmatter keys for `datePublished`, first present wins. */
 export const PUBLISHED_KEYS = ['date', 'datePublished', 'createdAt']
 
-/** Frontmatter keys for `dateModified`, first present wins (D6). */
+/** Frontmatter keys for `dateModified`, first present wins. */
 export const MODIFIED_KEYS = ['updatedAt', 'updated', 'lastmod']
 
 // `2026-10-01`, optionally followed by a time (`T` or a space) with optional

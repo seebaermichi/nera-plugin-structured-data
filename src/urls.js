@@ -1,10 +1,10 @@
-// URL helpers (ROADMAP D3): the site origin, `siteUrl`, `pageUrl` and
+// URL helpers: the site origin, `siteUrl`, `pageUrl` and
 // absolute URLs for config and frontmatter values. `pageUrl` must be the
 // exact string @nera-static/plugin-canonical-links emits for the same page,
 // so `url`/`mainEntityOfPage` and `<link rel="canonical">` never disagree;
 // the joins below mirror its `getOrigin`/`getBaseUrl`/`getCanonical`.
 
-import path from 'path'
+import path from 'node:path'
 import { getConfig } from '@nera-static/plugin-utils'
 
 // A URL scheme (`https:`, `mailto:`, `tel:`, …), per RFC 3986.

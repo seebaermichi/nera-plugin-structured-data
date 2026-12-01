@@ -202,7 +202,7 @@ describe('the entity', () => {
         const graph = JSON.parse(serialize(build(home)))
         expect(node(graph, 'Organization').openingHoursSpecification).toHaveLength(1)
         expect(onWarning).toHaveBeenCalledExactlyOnceWith(
-            'config/structured-data.yaml: ignoring entity.opening_hours "Mo-Fr 9-17", expected e.g. "Mo-Fr 09:00-17:00"'
+            'config/structured-data.yaml: ignoring entity.opening_hours "Mo-Fr 9-17", expected e.g. "Mo-Fr 09:00-17:00"',
         )
     })
 })

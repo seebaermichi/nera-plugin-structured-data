@@ -1,6 +1,6 @@
-import fs from 'fs'
-import path from 'path'
-import { execFileSync } from 'child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import pug from 'pug'
 import { describe, it, expect } from 'vitest'
 import { serialize } from '../src/serialize.js'
@@ -24,7 +24,7 @@ describe('views/index.pug', () => {
 
     it('prints meta.structuredData verbatim in one JSON-LD script tag', () => {
         expect(render({ meta: { structuredData } })).toBe(
-            `<script type="application/ld+json">${structuredData}</script>`
+            `<script type="application/ld+json">${structuredData}</script>`,
         )
     })
 
@@ -76,7 +76,7 @@ describe('publish-template command', () => {
         fs.writeFileSync(path.join(root, DEST, 'index.pug'), '// stale')
         publish(root, ['--force'])
         expect(fs.readFileSync(path.join(root, DEST, 'index.pug'), 'utf-8')).toBe(
-            fs.readFileSync(VIEW, 'utf-8')
+            fs.readFileSync(VIEW, 'utf-8'),
         )
     })
 

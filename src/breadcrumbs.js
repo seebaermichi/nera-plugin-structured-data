@@ -1,4 +1,4 @@
-// The opt-in BreadcrumbList (ROADMAP D11): with `breadcrumbs: true`, a page
+// The opt-in BreadcrumbList: with `breadcrumbs: true`, a page
 // gets a node `<pageUrl>#breadcrumbs` whose trail is the index pages of its
 // ancestor directories (`/index.html`, `/de/index.html`,
 // `/de/blog/index.html`, …), shallowest first, then the page itself. Only an
@@ -27,7 +27,7 @@ export function ancestorIndexes(href) {
     const dirs = href.split('/').slice(1, -1)
     return dirs.reduce(
         (hrefs, dir, index) => [...hrefs, `/${dirs.slice(0, index + 1).join('/')}/${INDEX}`],
-        [`/${INDEX}`]
+        [`/${INDEX}`],
     )
 }
 
