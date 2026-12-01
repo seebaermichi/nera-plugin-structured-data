@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { buildSite, jsonLd, makeSite, pages as builtPages } from '@nera-static/test-utils'
-import { NO_ENTITY_HINT } from '../index.js'
+import { NO_ENTITY_HINT } from '../src/config.js'
 
 // End to end through core's real pipeline: a throwaway bilingual site in a
 // temp dir loads this repo's index.js and @nera-static/plugin-canonical-links

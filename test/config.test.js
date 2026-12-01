@@ -4,7 +4,6 @@ import {
     articleKey,
     defaults,
     loadConfig,
-    localize,
     normalizeConfig,
     resolveConfig,
 } from '../src/config.js'
@@ -89,23 +88,70 @@ describe('normalizeConfig', () => {
         })
         expect(config).toEqual(defaults())
         expect(warnings()).toHaveLength(10)
-        expect(warnings()[9]).toContain('breadcrumbs "yes"')
-        expect(warnings().every((line) => line.startsWith('⚠️ plugin-structured-data: config/structured-data.yaml: ignoring invalid'))).toBe(true)
-        expect(warnings()[0]).toContain('entity.type 42')
+        expect(warnings().every((line) => line.startsWith('⚠️ plugin-structured-data: config/structured-data.yaml: invalid '))).toBe(true)
+        expect(warnings()[0]).toBe('⚠️ plugin-structured-data: config/structured-data.yaml: invalid entity.type 42, using "Organization"')
+        expect(warnings()[1]).toBe('⚠️ plugin-structured-data: config/structured-data.yaml: invalid entity.name ["x"], ignoring it')
+        expect(warnings()[9]).toBe('⚠️ plugin-structured-data: config/structured-data.yaml: invalid breadcrumbs "yes", using false')
+    })
+
+    it('keeps a valid earlier value when only one key is invalid', () => {
+        const config = normalizeConfig({ entity: { name: 'Example', email: 3 }, articles: { key: 'post', type: '' } })
+        expect(config.entity).toEqual({ type: 'Organization', name: 'Example' })
+        expect(config.articles).toEqual({ key: 'post', type: 'BlogPosting' })
+        expect(warnings()).toHaveLength(2)
     })
 
     it('warns about unknown keys', () => {
         normalizeConfig({ entitty: {}, entity: { nmae: 'x' } })
         expect(warnings()).toEqual([
             '⚠️ plugin-structured-data: config/structured-data.yaml: ignoring unknown key "entitty"',
-            '⚠️ plugin-structured-data: config/structured-data.yaml: ignoring unknown key "entity.nmae"',
+            '⚠️ plugin-structured-data: config/structured-data.yaml: ignoring unknown key entity."nmae"',
         ])
     })
+
+    it.each(['constructor', 'toString', 'hasOwnProperty'])(
+        'warns about the inherited key %s as unknown, at the top level and in every block',
+        (key) => {
+            const config = normalizeConfig({
+                [key]: 'x',
+                entity: { [key]: 'x', name: 'Example' },
+                website: { [key]: 'x' },
+                articles: { [key]: 'x' },
+                events: { [key]: 'x' },
+            })
+            expect(config).toEqual({ ...defaults(), entity: { type: 'Organization', name: 'Example' } })
+            const prefix = '⚠️ plugin-structured-data: config/structured-data.yaml: ignoring unknown key'
+            expect(warnings()).toEqual([
+                `${prefix} "${key}"`,
+                `${prefix} entity."${key}"`,
+                `${prefix} website."${key}"`,
+                `${prefix} articles."${key}"`,
+                `${prefix} events."${key}"`,
+            ])
+        },
+    )
 
     it('warns and uses the defaults for a non-mapping', () => {
         expect(normalizeConfig(['x'])).toEqual(defaults())
         expect(normalizeConfig({ entity: 'Example' })).toEqual(defaults())
-        expect(warnings()).toHaveLength(2)
+        expect(warnings()).toEqual([
+            '⚠️ plugin-structured-data: config/structured-data.yaml: expected a mapping at the top level, using defaults',
+            '⚠️ plugin-structured-data: config/structured-data.yaml: ignoring entity, expected a mapping',
+        ])
+    })
+
+    it('treats a YAML date as a block as a non-mapping', () => {
+        expect(normalizeConfig({ events: new Date('2026-12-01') })).toEqual(defaults())
+        expect(warnings()).toEqual([
+            '⚠️ plugin-structured-data: config/structured-data.yaml: ignoring events, expected a mapping',
+        ])
+    })
+
+    it('sends warnings to the given warn function', () => {
+        const messages = []
+        normalizeConfig({ breadcrumbs: 1 }, { warn: (message) => messages.push(message) })
+        expect(messages).toEqual(['config/structured-data.yaml: invalid breadcrumbs 1, using false'])
+        expect(warnings()).toEqual([])
     })
 })
 
@@ -125,25 +171,6 @@ describe('loadConfig', () => {
     it('gives the defaults without a file, with no warning', () => {
         expect(loadConfig({ cwd: tempDir() })).toEqual(defaults())
         expect(warnings()).toEqual([])
-    })
-})
-
-describe('localize', () => {
-    it('returns a string as is', () => {
-        expect(localize('Text', 'de', 'en')).toBe('Text')
-    })
-
-    it('picks the page language, else the site language', () => {
-        const value = { de: 'Hallo', en: 'Hello' }
-        expect(localize(value, 'de', 'en')).toBe('Hallo')
-        expect(localize(value, 'es', 'en')).toBe('Hello')
-        expect(localize(value, undefined, 'de')).toBe('Hallo')
-    })
-
-    it('gives undefined when no language matches', () => {
-        expect(localize({ de: 'Hallo' }, 'es', 'fr')).toBeUndefined()
-        expect(localize({ de: 'Hallo' }, undefined, undefined)).toBeUndefined()
-        expect(localize(undefined, 'de')).toBeUndefined()
     })
 })
 
@@ -184,6 +211,18 @@ describe('resolveConfig', () => {
         const resolved = resolveConfig(config, { lang: 'es', app: { lang: 'en' } })
         expect(resolved.entity.name).toBe('Example Ltd.')
         expect(resolved.entity.address.addressCountry).toBe('Germany')
+    })
+
+    it('has no language fallback on a site without lang', () => {
+        const resolved = resolveConfig(config, { lang: 'es', app: { name: 'Site' } })
+        expect(resolved.entity.name).toBe('Site')
+        expect(resolved.entity.description).toBeUndefined()
+        expect(resolved.entity.address.addressCountry).toBeUndefined()
+        expect(resolved.entity.area_served).toEqual(['Berlin', undefined])
+    })
+
+    it('trims the site language it falls back to', () => {
+        expect(resolveConfig(config, { lang: 'es', app: { lang: ' de ' } }).entity.name).toBe('Beispiel GmbH')
     })
 
     it('falls back to app.name for the entity name', () => {

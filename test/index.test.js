@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { captureConsole, useSiteCwd } from '@nera-static/test-utils'
 import * as plugin from '../index.js'
+import { NO_ENTITY_HINT, NO_ORIGIN_HINT } from '../src/config.js'
 
 let warnings
 beforeEach(() => {
@@ -21,8 +22,8 @@ const samplePages = () => [
 ]
 
 describe('plugin hooks', () => {
-    it('exports a synchronous getMetaData', () => {
-        expect(typeof plugin.getMetaData).toBe('function')
+    it('exports a synchronous getMetaData and nothing else', () => {
+        expect(Object.keys(plugin)).toEqual(['getMetaData'])
         expect(plugin.getMetaData.constructor.name).toBe('Function')
     })
 
@@ -87,7 +88,7 @@ describe('getMetaData', () => {
         const result = run(files, { app: { ...app, name: undefined }, pagesData: input })
         expect(result).toBe(input)
         expect(result).toEqual(samplePages())
-        expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${plugin.NO_ENTITY_HINT}`])
+        expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${NO_ENTITY_HINT}`])
     })
 
     it.each([
@@ -113,7 +114,7 @@ describe('getMetaData', () => {
         const result = run({ 'config/structured-data.yaml': CONFIG }, { app: { lang: 'en' }, pagesData: input })
         expect(result).toBe(input)
         expect(result).toEqual(samplePages())
-        expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${plugin.NO_ORIGIN_HINT}`])
+        expect(warnings()).toEqual([`⚠️ plugin-structured-data: ${NO_ORIGIN_HINT}`])
     })
 
     it('warns once per build, not per page, about a config problem', () => {
@@ -121,5 +122,14 @@ describe('getMetaData', () => {
         run({ 'config/structured-data.yaml': config }, { app, pagesData: [...samplePages(), ...samplePages()] })
         expect(warnings()).toHaveLength(1)
         expect(warnings()[0]).toContain('entity.opening_hours "always"')
+    })
+
+    it('honours app.folders.config', () => {
+        const [home] = run(
+            { 'conf/structured-data.yaml': CONFIG },
+            { app: { ...app, folders: { config: 'conf' } }, pagesData: samplePages() },
+        )
+        expect(JSON.parse(home.meta.structuredData)['@graph'][0].name).toBe('Example GmbH')
+        expect(warnings()).toEqual([])
     })
 })
