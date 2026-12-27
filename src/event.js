@@ -78,14 +78,15 @@ function readLocation(location, warnAbout) {
  * @param {{
  *     key: string,
  *     site: string,
+ *     app?: object,
  *     lang?: string | null,
  *     organizer: object,
  *     image?: string,
  *     onWarning?: (message: string) => void,
- * }} options `organizer` is the entity reference, `image` the page's article image
+ * }} options `app` is the site's `app` (for `short_index_urls`), `organizer` is the entity reference, `image` the page's article image
  * @returns {object | undefined}
  */
-export function eventNode(meta, { key, site, lang, organizer, image, onWarning = () => {} }) {
+export function eventNode(meta, { key, site, app, lang, organizer, image, onWarning = () => {} }) {
     const event = meta[key]
     const href = meta.href
     if (!isPlainObject(event)) {
@@ -111,7 +112,7 @@ export function eventNode(meta, { key, site, lang, organizer, image, onWarning =
         warnAbout('endDate', endDate, 'not an ISO 8601 date')
     }
 
-    const url = pageUrl(site, href)
+    const url = pageUrl(site, href, app)
     return {
         '@type': 'Event',
         organizer,

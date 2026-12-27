@@ -4,19 +4,23 @@
 // `@nera-static/plugin-utils/urls`, so a page URL is the sitemap's `<loc>`
 // for the same page, percent-encoded.
 
-import { encodePath, hasScheme, joinUrl } from '@nera-static/plugin-utils/urls'
+import { encodePath, hasScheme, joinUrl, publicHref } from '@nera-static/plugin-utils/urls'
 
 /**
- * The absolute URL of a page: `siteUrl` + the logical `meta.href`,
- * percent-encoded but otherwise verbatim (`/index.html` stays), exactly as
- * `joinUrl` builds it for the sitemap.
+ * The absolute URL a page is announced under: `siteUrl` + the logical
+ * `meta.href`, percent-encoded but otherwise verbatim, exactly as `joinUrl`
+ * builds it for the sitemap. `/index.html` stays, unless the site sets
+ * `short_index_urls: true`: then an index page is named by its folder
+ * (`/de/`), like the sitemap's `<loc>`. Only for URLs that are written:
+ * pages are looked up by `meta.href`, never by the result.
  *
  * @param {string} site from `siteUrl`
  * @param {string} href `meta.href`
+ * @param {{ short_index_urls?: unknown }} [app] the site's `app`
  * @returns {string} e.g. `'https://ex.com/sub/%C3%BCber%20uns.html'`
  */
-export function pageUrl(site, href) {
-    return joinUrl(site, '', href)
+export function pageUrl(site, href, app) {
+    return joinUrl(site, '', publicHref(href, app))
 }
 
 /**

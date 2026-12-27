@@ -338,6 +338,65 @@ describe('a site with breadcrumbs: true under base_path', () => {
     })
 })
 
+describe('a site with short_index_urls: true under base_path', () => {
+    const APP = 'name: Demo\nlang: en\norigin: https://example.com\nbase_path: /sub/\n'
+    const files = {
+        'config/structured-data.yaml': `${CONFIG}breadcrumbs: true\n`,
+        'pages/de/blog/index.md': markdown(
+            'title: Blog\nlayout: layout.pug\nlang: de\nslug: blog\nevent:\n    startDate: 2026-12-03T19:00:00+01:00',
+        ),
+        'pages/myindex.md': markdown('title: Not an index\nlayout: layout.pug\nis_blog_en: true\ndate: 2026-10-04'),
+    }
+    let long
+    let short
+
+    beforeAll(async () => {
+        const without = makeStructuredSite({ ...files, 'config/app.yaml': APP })
+        const withKey = makeStructuredSite({ ...files, 'config/app.yaml': `${APP}short_index_urls: true\n` })
+        expect(await build(without)).toEqual([])
+        expect(await build(withKey)).toEqual([])
+        long = readPages(without)
+        short = readPages(withKey)
+    }, 60_000)
+
+    const blocks = (html) => rawScripts(html).join('\n')
+
+    it('names index pages by their folder in url, every @id and the breadcrumb items', () => {
+        const graph = graphOf(short['de/blog/index.html'])
+        expect(graph.find((node) => node['@id']?.endsWith('#page'))).toBeUndefined()
+        expect(byType(graph, 'Event')).toMatchObject({
+            '@id': 'https://example.com/sub/de/blog/#event',
+            url: 'https://example.com/sub/de/blog/',
+        })
+        expect(byType(graph, 'BreadcrumbList')).toMatchObject({
+            '@id': 'https://example.com/sub/de/blog/#breadcrumbs',
+            itemListElement: [
+                { position: 1, name: 'Start', item: 'https://example.com/sub/de/' },
+                { position: 2, name: 'Blog', item: 'https://example.com/sub/de/blog/' },
+            ],
+        })
+        expect(byType(graphOf(short['de/blog/erster.html']), 'BreadcrumbList').itemListElement.map(({ item }) => item))
+            .toEqual([
+                'https://example.com/sub/de/',
+                'https://example.com/sub/de/blog/',
+                'https://example.com/sub/de/blog/erster.html',
+            ])
+    })
+
+    it('differs from the build without the key only by /index.html in the JSON-LD', () => {
+        expect(Object.keys(short)).toEqual(Object.keys(long))
+        for (const [file, html] of Object.entries(long)) {
+            expect(blocks(short[file]), file).toBe(blocks(html).replaceAll('/index.html', '/'))
+        }
+        expect(strings(Object.values(short).flatMap(jsonLd)).filter((text) => text.includes('/index.html'))).toEqual([])
+    })
+
+    it('leaves /myindex.html and a post as they are', () => {
+        expect(byType(graphOf(short['myindex.html']), 'BlogPosting').url).toBe('https://example.com/sub/myindex.html')
+        expect(blocks(short['blog/first.html'])).toContain('"https://example.com/sub/blog/first.html"')
+    })
+})
+
 describe('a site without config/structured-data.yaml', () => {
     let warnings
     let pages

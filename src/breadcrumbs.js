@@ -58,7 +58,7 @@ export function createBreadcrumbs({ pagesData = [], site, app = {} }) {
             .map((ancestor) => ({ name: ancestor.title, href: ancestor.href }))
         trail.push({ name: meta.title, href: meta.href })
         if (trail.length < 2) return undefined
-        const url = pageUrl(site, meta.href)
+        const url = pageUrl(site, meta.href, app)
         return {
             '@id': breadcrumbsId(url),
             '@type': 'BreadcrumbList',
@@ -66,7 +66,7 @@ export function createBreadcrumbs({ pagesData = [], site, app = {} }) {
                 '@type': 'ListItem',
                 position: index + 1,
                 name: item.name,
-                item: pageUrl(site, item.href),
+                item: pageUrl(site, item.href, app),
             })),
         }
     }

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-27
+
+### Added
+
+-   `short_index_urls: true` in `config/app.yaml` names every index page by its folder URL: `https://example.com/` instead of `https://example.com/index.html`, `/de/` instead of `/de/index.html`, in `url`, `mainEntityOfPage`, the breadcrumb `item`s and every `@id` built from the page URL. With the key the `@id`s of index pages change (`…/de/index.html#page` becomes `…/de/#page`); a breadcrumb trail keeps its entries. Without the key, or with any value but `true`, the output stays as it is. `@nera-static/plugin-sitemap` reads the same key from 1.3.0 on.
+
+### Changed
+
+-   Requires `@nera-static/plugin-utils` `^1.18.0` (was `^1.10.0`).
+
 ## [2.0.0] - 2026-12-01
 
 ### Changed

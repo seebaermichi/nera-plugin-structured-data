@@ -54,6 +54,31 @@ describe('createBreadcrumbs', () => {
         expect(breadcrumbsId('https://example.com/x.html')).toBe('https://example.com/x.html#breadcrumbs')
     })
 
+    it('has the same entries with short_index_urls, the index pages under their folder', () => {
+        const meta = { href: '/de/blog/2026/erster.html', title: 'Erster', lang: 'de' }
+        const long = crumbs(meta)
+        const short = crumbs(meta, { app: { lang: 'en', short_index_urls: true } })
+        expect(trailOf(short)).toEqual([
+            ['Start', 'https://example.com/de/'],
+            ['Blog DE', 'https://example.com/de/blog/'],
+            ['Erster', 'https://example.com/de/blog/2026/erster.html'],
+        ])
+        expect(short.itemListElement.map(({ name, position }) => [name, position]))
+            .toEqual(long.itemListElement.map(({ name, position }) => [name, position]))
+        expect(short['@id']).toBe(long['@id'])
+    })
+
+    it('names an index page\'s own trail by its folder with short_index_urls', () => {
+        const node = crumbs({ href: '/blog/index.html', title: 'Blog', lang: 'en' }, {
+            app: { lang: 'en', short_index_urls: true },
+        })
+        expect(node['@id']).toBe('https://example.com/blog/#breadcrumbs')
+        expect(trailOf(node)).toEqual([
+            ['Home', 'https://example.com/'],
+            ['Blog', 'https://example.com/blog/'],
+        ])
+    })
+
     it('skips a missing level', () => {
         // /de/blog/2026/ has no index page.
         expect(trailOf(crumbs({ href: '/de/blog/2026/erster.html', title: 'Erster', lang: 'de' }))).toEqual([

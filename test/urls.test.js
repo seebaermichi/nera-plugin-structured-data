@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { joinUrl, resolveOrigin, siteUrl } from '@nera-static/plugin-utils/urls'
+import { joinUrl, publicHref, resolveOrigin, siteUrl } from '@nera-static/plugin-utils/urls'
 import { absoluteUrl, pageUrl } from '../src/urls.js'
 
 describe('pageUrl', () => {
@@ -30,6 +30,41 @@ describe('pageUrl', () => {
         for (const href of hrefs) {
             expect(pageUrl(site, href)).toBe(joinUrl(origin, app.basePath, href))
         }
+    })
+
+    describe('with short_index_urls', () => {
+        const short = { short_index_urls: true }
+
+        it('names an index page by its folder: root, language folder, nested folder', () => {
+            expect(pageUrl('https://example.com', '/index.html', short)).toBe('https://example.com/')
+            expect(pageUrl('https://example.com', '/de/index.html', short)).toBe('https://example.com/de/')
+            expect(pageUrl('https://example.com', '/de/blog/index.html', short)).toBe('https://example.com/de/blog/')
+        })
+
+        it('keeps base_path, once', () => {
+            expect(pageUrl('https://example.com/sub', '/index.html', short)).toBe('https://example.com/sub/')
+            expect(pageUrl('https://example.com/sub', '/de/index.html', short)).toBe('https://example.com/sub/de/')
+        })
+
+        it('leaves every other page as it is', () => {
+            expect(pageUrl('https://example.com', '/myindex.html', short)).toBe('https://example.com/myindex.html')
+            expect(pageUrl('https://example.com', '/blog/post.html', short)).toBe('https://example.com/blog/post.html')
+        })
+
+        it('is switched on by true alone', () => {
+            for (const value of [undefined, false, 'true', 'yes', 1]) {
+                expect(pageUrl('https://example.com', '/de/index.html', { short_index_urls: value }))
+                    .toBe('https://example.com/de/index.html')
+            }
+        })
+
+        it.each(cases)('equals the sitemap\'s URL: %s', (_, app) => {
+            const origin = resolveOrigin({ app })
+            const site = siteUrl(origin, app.basePath)
+            for (const href of [...hrefs, '/de/index.html']) {
+                expect(pageUrl(site, href, short)).toBe(joinUrl(origin, app.basePath, publicHref(href, short)))
+            }
+        })
     })
 
     it('builds on a trimmed origin', () => {

@@ -14,6 +14,7 @@ A plugin for the [Nera](https://github.com/seebaermichi/nera) static site genera
 - An opt-in `BreadcrumbList` from the index pages of a page's folders
 - Nodes linked by stable `@id`s (`https://example.com/#entity`), so `author` and `publisher` always resolve
 - Absolute, percent-encoded URLs that honour `base_path`, the same URLs `@nera-static/plugin-sitemap` lists
+- Index pages under their folder URL (`/` instead of `/index.html`) with `short_index_urls: true` in `config/app.yaml`
 - Multilingual: one graph per page in the page's language, with per-language config values
 - Article dates from the frontmatter in UTC, event dates as you wrote them, opening hours, a postal address, profile links, and a passthrough for any other schema.org property
 - A frontmatter `structured_data` escape hatch to extend, override or drop a page's node
@@ -405,9 +406,27 @@ Every other page gets the first two nodes only. The ids are part of the plugin's
 | `Event` (opt-in, see [Events](#events)) | `<page URL>#event` |
 | `BreadcrumbList` (opt-in, see [`breadcrumbs`](#breadcrumbs-a-trail-per-page)) | `<page URL>#breadcrumbs` |
 
-`<site>` is the origin without surrounding whitespace or a trailing slash, plus `base_path` (`https://example.com/sub`). `<page URL>` is `<site>` plus the page's path, percent-encoded: `/blog/hello.html` stays as it is, `/blog/über uns.html` becomes `/blog/%C3%BCber%20uns.html`. That is the URL `@nera-static/plugin-sitemap` lists as `<loc>`. For a path in plain ASCII it is also the URL `@nera-static/plugin-canonical-links` writes into `<link rel="canonical">`; for other paths, canonical-links 2.2.4 and older write the path unencoded, so the two differ until canonical-links encodes the same way. Empty fields are left out, never written as `""` or `null`, and the keys are sorted, so the same site always gives the same output.
+`<site>` is the origin without surrounding whitespace or a trailing slash, plus `base_path` (`https://example.com/sub`). `<page URL>` is `<site>` plus the page's path, percent-encoded: `/blog/hello.html` stays as it is, `/blog/über uns.html` becomes `/blog/%C3%BCber%20uns.html`. An index page keeps `/index.html` unless the site sets `short_index_urls`, see [Short URLs for index pages](#short-urls-for-index-pages). That is the URL `@nera-static/plugin-sitemap` lists as `<loc>`. For a path in plain ASCII it is also the URL `@nera-static/plugin-canonical-links` writes into `<link rel="canonical">`; for other paths, canonical-links 2.2.4 and older write the path unencoded, so the two differ until canonical-links encodes the same way. Empty fields are left out, never written as `""` or `null`, and the keys are sorted, so the same site always gives the same output.
 
 The plugin writes `meta.structuredData` on every page with a `layout`. It adds nothing to `app` and writes no files.
+
+### Short URLs for index pages
+
+By default an index page is named with `/index.html`. To name index pages by their folder instead, set the site-wide key in `config/app.yaml` (not in `config/structured-data.yaml`):
+
+```yaml
+short_index_urls: true
+```
+
+| Page | Default | `short_index_urls: true` |
+| --- | --- | --- |
+| `pages/index.md` | `https://example.com/index.html` | `https://example.com/` |
+| `pages/de/index.md` | `https://example.com/de/index.html` | `https://example.com/de/` |
+| `pages/blog/post.md` | `https://example.com/blog/post.html` | unchanged |
+
+It applies to every `<page URL>`: `url`, `mainEntityOfPage`, the breadcrumb `item`s and the ids built from the page URL. **The `@id`s of index pages change with the key**: `https://example.com/de/index.html#page` becomes `https://example.com/de/#page`, and `#event` and `#breadcrumbs` likewise. `<site>/#entity` and `<site>/#website` do not change. A breadcrumb trail keeps its entries, only their URLs are short. Only `true` turns it on. URLs you write in the config or the frontmatter stay as written, and the files in `public/` and the links in your pages do not change.
+
+`@nera-static/plugin-sitemap` reads the same key from 1.3.0 on, so both name the same URL.
 
 ### Checking the output
 

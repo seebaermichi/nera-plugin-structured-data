@@ -176,8 +176,8 @@ function websiteNode(website, { site, lang }) {
 
 // The node a non-article page starts from when its frontmatter brings its
 // own; the override supplies `@type` and everything else.
-function scaffoldNode(meta, { site, lang }) {
-    const url = pageUrl(site, meta.href)
+function scaffoldNode(meta, { site, app, lang }) {
+    const url = pageUrl(site, meta.href, app)
     return { '@id': pageNodeId(url), url, inLanguage: lang }
 }
 
@@ -194,8 +194,8 @@ function articleDate(date) {
     return text.includes('T') ? text : `${text}T00:00:00Z`
 }
 
-function articleNode(meta, { type, site, lang, onWarning }) {
-    const url = pageUrl(site, meta.href)
+function articleNode(meta, { type, site, app, lang, onWarning }) {
+    const url = pageUrl(site, meta.href, app)
     // Authored keys only, never `createdAt` (core's file birth time, the
     // same for every file in CI); an unusable value warns and the next key
     // is tried. An unedited post's honest dateModified is its datePublished.
@@ -248,9 +248,9 @@ export function createGraphBuilder({ config, site, app = {}, pagesData = [], onW
         const page = applyOverride({
             override: meta[OVERRIDE_KEY],
             generated: meta[articles.key]
-                ? articleNode(meta, { type: articles.type, site, lang, onWarning })
+                ? articleNode(meta, { type: articles.type, site, app, lang, onWarning })
                 : undefined,
-            scaffold: scaffoldNode(meta, { site, lang }),
+            scaffold: scaffoldNode(meta, { site, app, lang }),
             href: meta.href,
             onWarning,
         })
@@ -263,6 +263,7 @@ export function createGraphBuilder({ config, site, app = {}, pagesData = [], onW
             const event = eventNode(meta, {
                 key: events.key,
                 site,
+                app,
                 lang,
                 organizer: ref(entityId(site)),
                 image: articleImage(meta, site),
